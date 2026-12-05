@@ -62,6 +62,12 @@ Education
 - `/api/auth/me`, `/api/auth/providers` і `user`/`roadmap` у `/api/workspace` тепер серіалізуються через Pydantic-моделі з тією самою формою. `roadmap.plan`, `connections` і `suggested_adjustments` поки залишаються вільними dict на бекенді й типізуються вручну на фронті.
 - 422 від Pydantic перетворюються на повідомлення біля полів (`ApiRequestError.fieldErrors`) у конструкторі сценарію та на `/register`; інші сторінки отримують повідомлення з назвою поля.
 
+## Current: university data
+
+- **Verified (tests + local load, 2026-12-04)**: каталог Польщі та України наповнюється з офіційних реєстрів RAD-on (програми, мови, тривалість, плата за заочне навчання, контакти) та EDEBO (адреса, форма власності, контакти; без програм і цін). `university_facts.json` має пріоритет для перевірених університетів.
+- Відкритий каталог Hipolabs застарілий; старі домени зіставляються з реєстром через `app/data/university_renames.py`.
+- Оновлення: щомісяця через Celery beat або вручну `uv run --no-sync python -m app.scripts.refresh_live_data --universities`.
+
 ## Current: calculations, data and AI
 
 - Core ROI arithmetic виконується Python code, але поточна methodology залишається спрощеною.

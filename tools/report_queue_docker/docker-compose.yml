@@ -1,0 +1,26 @@
+# Queue of the reports program, apart from the application's own Redis and Celery.
+#   docker compose -f tools/report_queue_docker/docker-compose.yml up -d --build
+name: reports-queue
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6390:6379"
+
+  celery:
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        RUN pip install --no-cache-dir "celery[redis]==5.6.3"
+        WORKDIR /queue
+        COPY worker.py .
+        USER nobody
+    restart: unless-stopped
+    depends_on:
+      - redis
+    environment:
+      REPORTS_QUEUE: redis://redis:6379/0
+    command: celery -A worker worker --loglevel=info --concurrency=1

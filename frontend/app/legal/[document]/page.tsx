@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import SitePage from "../../components/SitePage";
 
 const documents = {
-  privacy: { title: "Privacy", copy: "This draft privacy page is a placeholder for Fence’s approved privacy policy. Replace this content with reviewed legal copy before launch." },
-  terms: { title: "Terms", copy: "This draft terms page is a placeholder for Fence’s approved terms of service. Replace this content with reviewed legal copy before launch." },
-  cookies: { title: "Cookies", copy: "This draft cookie page is a placeholder for Fence’s approved cookie policy. Replace this content with reviewed legal copy before launch." },
+  privacy: { title: "Privacy", copy: "This draft privacy page is a placeholder for Dream Study’s approved privacy policy. Replace this content with reviewed legal copy before launch." },
+  terms: { title: "Terms", copy: "This draft terms page is a placeholder for Dream Study’s approved terms of service. Replace this content with reviewed legal copy before launch." },
+  cookies: { title: "Cookies", copy: "This draft cookie page is a placeholder for Dream Study’s approved cookie policy. Replace this content with reviewed legal copy before launch." },
 } as const;
 
 export function generateStaticParams() {
@@ -22,5 +22,5 @@ export default function LegalDocumentPage({ params }: { params: { document: stri
   const document = documents[params.document as keyof typeof documents];
   if (!document) notFound();
 
-  return <SitePage kicker="Fence / legal · draft" title={document.title} lead={document.copy}>{null}</SitePage>;
+  return <SitePage kicker="Dream Study / legal · draft" title={document.title} lead={document.copy}>{null}</SitePage>;
 }

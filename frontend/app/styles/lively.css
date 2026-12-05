@@ -6,9 +6,10 @@
   --lv-shadow:0 4px 0 var(--lv-ink); --lv-shadow-lift:0 7px 0 var(--lv-ink);
   background:var(--lv-paper);
 }
+/* Circles sit a fixed distance from the top/bottom edge, so they don't jump when the page height changes (e.g. after filtering) */
 .workspace-shell .workspace-main { background:
-  radial-gradient(circle at 92% 4%, rgba(215,199,255,.55) 0 180px, transparent 181px),
-  radial-gradient(circle at 4% 96%, rgba(183,255,42,.28) 0 220px, transparent 221px),
+  radial-gradient(circle at 92% 36px, rgba(215,199,255,.55) 0 180px, transparent 181px),
+  radial-gradient(circle at 4% calc(100% - 36px), rgba(183,255,42,.28) 0 220px, transparent 221px),
   var(--lv-paper); }
 
 /* Headings: larger, tighter, a little playful */
@@ -49,7 +50,7 @@
 }
 .workspace-shell .sketch-btn:active,
 .workspace-shell .forecast-action button:active,
-.workspace-shell .field-note-action:active { transform:translateY(3px); box-shadow:0 1px 0 var(--lv-ink); }
+.workspace-shell .field-note-action:active { transform:translateY(3px); box-shadow:var(--ws-press); }
 .workspace-shell .sketch-btn-primary,
 .workspace-shell .forecast-action button { background:var(--lv-lime); color:var(--lv-ink); }
 .workspace-shell .forecast-action button { width:100%; padding:16px 20px; font-size:17px; }
@@ -65,8 +66,8 @@
 .workspace-shell .scenario-field select,
 .workspace-shell .sketch-field { border:2px solid #d9dccd; border-radius:14px; background:var(--lv-paper); }
 .workspace-shell .scenario-field input:focus,
-.workspace-shell .scenario-field select:focus { outline:none; border-color:var(--lv-ink); box-shadow:0 3px 0 var(--lv-ink); background:#fff; }
-.workspace-shell .input-section-title > span { display:grid; place-items:center; width:40px; height:40px; border:2px solid var(--lv-ink); border-radius:14px; background:var(--lv-violet); color:var(--lv-ink); font-weight:800; box-shadow:0 3px 0 var(--lv-ink); }
+.workspace-shell .scenario-field select:focus { outline:none; border-color:var(--lv-ink); box-shadow:var(--ws-rest); background:#fff; }
+.workspace-shell .input-section-title > span { display:grid; place-items:center; width:40px; height:40px; border:2px solid var(--lv-ink); border-radius:14px; background:var(--lv-violet); color:var(--lv-ink); font-weight:800; box-shadow:var(--ws-rest); }
 .workspace-shell .input-section:nth-of-type(2) .input-section-title > span { background:var(--lv-lime); }
 
 /* Calculation result: colour-blocked KPI tiles */
@@ -87,8 +88,7 @@
 
 /* Saved scenarios, profile and other dashboard.css pages: same outlined cards, fields and buttons */
 .workspace-shell .sc-card,
-.workspace-shell .widget,
-.workspace-shell .scenarios-side-panel { border:2px solid var(--lv-ink); border-radius:26px; box-shadow:var(--lv-shadow); }
+.workspace-shell .widget { border:2px solid var(--lv-ink); border-radius:26px; box-shadow:var(--lv-shadow); }
 .workspace-shell .sc-card.is-light,
 .workspace-shell .widget:not(.widget-plan) { background:#fff; }
 .workspace-shell .sc-card.is-light { border:2px solid var(--lv-ink); }
@@ -100,10 +100,10 @@
 .workspace-shell .sc-card.is-light .sc-summary-strip { border:2px solid var(--lv-ink); border-radius:16px; background:var(--lv-paper); }
 .workspace-shell .sc-card.is-dark .sc-summary-strip { border-radius:16px; }
 .workspace-shell .sc-card .ws-status-pill { border:1.5px solid var(--lv-ink); font-weight:800; }
-.workspace-shell .sp-action-item { border:2px solid var(--lv-ink); border-radius:16px; box-shadow:0 3px 0 var(--lv-ink); }
+.workspace-shell .sp-action-item { border:2px solid var(--lv-ink); border-radius:16px; box-shadow:var(--ws-rest); }
 .workspace-shell .sp-action-item:hover { border-color:var(--lv-ink); background:var(--lv-violet); }
 .workspace-shell .wi-notice,
-.workspace-shell .workspace-status { border:2px solid var(--lv-ink); border-radius:18px; box-shadow:0 3px 0 var(--lv-ink); }
+.workspace-shell .workspace-status { border:2px solid var(--lv-ink); border-radius:18px; box-shadow:var(--ws-rest); }
 .workspace-shell .wi-notice,
 .workspace-shell .workspace-status:not(.is-error):not(.is-success) { background:var(--lv-violet); color:var(--lv-ink); }
 .workspace-shell .workspace-status a { color:var(--lv-ink); font-weight:800; }
@@ -130,7 +130,7 @@
 .workspace-shell .btn-create:active:not(:disabled),
 .workspace-shell .ov-button:active,
 .workspace-shell .settings-row button:active:not(:disabled),
-.workspace-shell .settings-link-button:active { transform:translateY(3px); box-shadow:0 1px 0 var(--lv-ink); }
+.workspace-shell .settings-link-button:active { transform:translateY(3px); box-shadow:var(--ws-press); }
 .workspace-shell .btn-upload,
 .workspace-shell .settings-row button,
 .workspace-shell .settings-link-button { background:#fff; color:var(--lv-ink); }
@@ -145,7 +145,7 @@
 .workspace-shell .scenarios-search:focus-within,
 .workspace-shell .pi-select:focus,
 .workspace-shell .pi-textarea:focus,
-.workspace-shell .settings-row select:focus { outline:none; border-color:var(--lv-ink); box-shadow:0 3px 0 var(--lv-ink); background:#fff; }
+.workspace-shell .settings-row select:focus { outline:none; border-color:var(--lv-ink); box-shadow:var(--ws-rest); background:#fff; }
 .workspace-shell .pi-textarea { font-family:inherit; }
 
 .workspace-shell .skill-tag,
@@ -156,7 +156,7 @@
 
 /* Builder preview: live market + economy cards */
 .preview-live-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.preview-live-card { display:flex; flex-direction:column; gap:4px; min-width:0; padding:14px 16px; border:2px solid #171819; border-radius:18px; box-shadow:0 3px 0 #171819; color:#171819; }
+.preview-live-card { display:flex; flex-direction:column; gap:4px; min-width:0; padding:14px 16px; border:2px solid #171819; border-radius:18px; box-shadow:var(--ws-rest); color:#171819; }
 .preview-live-card.is-lime { background:#b7ff2a; }
 .preview-live-card.is-violet { background:#d7c7ff; }
 .preview-live-card span { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
@@ -166,7 +166,7 @@
 /* University live search */
 .university-search { position:relative; }
 .university-search input { width:100%; }
-.university-search-list { position:absolute; z-index:30; top:calc(100% + 6px); right:0; left:0; max-height:320px; margin:0; padding:6px; overflow:auto; list-style:none; border:2px solid #171819; border-radius:18px; background:#fff; box-shadow:0 6px 0 #171819; }
+.university-search-list { position:absolute; z-index:30; top:calc(100% + 6px); right:0; left:0; max-height:320px; margin:0; padding:6px; overflow:auto; list-style:none; border:2px solid #171819; border-radius:18px; background:#fff; box-shadow:var(--ws-rest); }
 .university-search-list li { display:flex; flex-direction:column; gap:2px; padding:10px 12px; border-radius:12px; cursor:pointer; }
 .university-search-list li strong { font-size:14px; color:#171819; }
 .university-search-list li span { font-size:12px; color:#5e6469; }
@@ -226,3 +226,9 @@
 .workspace-shell .payback-verdict.is-met .payback-verdict-badge { background:var(--lv-lime); }
 .workspace-shell .payback-verdict.is-missed .payback-verdict-badge { background:var(--lv-violet); }
 @media (prefers-reduced-motion: reduce) { .workspace-shell .payback-target-options button { transition:none; } }
+
+/* Scenario builder: a live note under a field, and the cost lines in the preview. */
+.field-live-note { display:block; margin-top:6px; color:#647694; font-size:12px; line-height:1.4; }
+.forecast-cost-lines > div { display:flex; justify-content:space-between; align-items:baseline; gap:14px; }
+.forecast-cost-lines dt small { display:block; margin-top:2px; font-size:11px; font-weight:400; opacity:.72; }
+.forecast-cost-lines dd { white-space:nowrap; }

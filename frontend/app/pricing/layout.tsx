@@ -4,7 +4,7 @@ import { PLANS, PRICING_FAQ } from "./plans";
 
 export const metadata: Metadata = {
   title: "Pricing — Education ROI Plans from $3.99 a Month",
-  description: "Fence plans from $3.99 a month: education ROI scenarios, university comparison and a career roadmap. Billed securely through Stripe.",
+  description: "Dream Study plans from $3.99 a month: education ROI scenarios, university comparison and a career roadmap. Billed securely through Stripe.",
   alternates: { canonical: "/pricing" },
 };
 
@@ -15,7 +15,7 @@ export default function PricingLayout({ children }: Readonly<{ children: React.R
         {
           "@context": "https://schema.org",
           "@type": "SoftwareApplication",
-          name: "Fence",
+          name: "Dream Study",
           applicationCategory: "EducationalApplication",
           operatingSystem: "Web",
           offers: PLANS.map((plan) => ({

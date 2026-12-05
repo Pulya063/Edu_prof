@@ -145,7 +145,7 @@
 .workspace-rail nav a[aria-current="page"]::after { right:8px; bottom:0; left:8px; width:auto; height:3px; border-radius:3px 3px 0 0; }
 .workspace-rail nav > * > .workspace-nav-label { font-size:11px; letter-spacing:0; }
 .workspace-nav-icon { width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
-.scenario-workbench { --ws-motion-fast:120ms; --ws-motion-state:220ms; --ws-motion-ease:cubic-bezier(.22,1,.36,1); --ws-topbar:58px; width:min(1500px,100%); min-height:calc(100svh - var(--ws-topbar)); margin:0 auto; padding:29px clamp(24px,3vw,48px) 0; background:radial-gradient(circle at 72% 8%,rgba(215,199,255,.17),transparent 24%),var(--ws-paper); }
+.scenario-workbench { --ws-motion-fast:120ms; --ws-motion-state:220ms; --ws-motion-ease:cubic-bezier(.22,1,.36,1); --ws-topbar:58px; width:min(1500px,100%); min-height:calc(100svh - var(--ws-topbar)); margin:0 auto; padding:29px clamp(24px,3vw,48px) 0; background:transparent; }
 .workbench-header,.forecast-composer { width:min(1320px,100%); margin-inline:auto; }
 .workbench-header { margin-bottom:29px; }
 .workbench-breadcrumb { display:flex; align-items:center; gap:10px; color:#566783; font-size:12px; }

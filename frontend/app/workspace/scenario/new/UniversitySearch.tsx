@@ -6,7 +6,7 @@ import { workspaceFetch, type WorkspaceUniversity } from "@/lib/api/workspace";
 // Answers already fetched in this session, keyed by country + query: typing back is instant.
 const cache = new Map<string, WorkspaceUniversity[]>();
 
-/** University input with suggestions from the Fence catalogue (stored copy of the open directory). */
+/** University input with suggestions from the Dream Study catalogue (stored copy of the open directory). */
 export default function UniversitySearch({ country, value, onChange }: { country: string; value: string; onChange: (value: string) => void }) {
   const [results, setResults] = useState<WorkspaceUniversity[]>([]);
   const [open, setOpen] = useState(false);
@@ -40,8 +40,8 @@ export default function UniversitySearch({ country, value, onChange }: { country
   return (
     <div className="university-search">
       <input
-        required minLength={2} value={value} role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
-        placeholder={country === "Ukraine" ? "e.g. Lviv Polytechnic" : "e.g. Warsaw University of Technology"}
+        value={value} role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
+        placeholder={country === "Ukraine" ? "e.g. Lviv Polytechnic" : "e.g. University of Warsaw"}
         onChange={(event) => { onChange(event.target.value); setOpen(true); }}
         onFocus={() => { window.clearTimeout(blurTimer.current); setOpen(true); }}
         onBlur={() => { blurTimer.current = window.setTimeout(() => setOpen(false), 150); }}

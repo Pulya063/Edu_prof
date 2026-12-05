@@ -1,14 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import "../../styles/dashboard.css";
+// The details panel is the same split view as Compare universities (list left, panel right, full screen on mobile).
+import "../../styles/compare-split.css";
+import PageLoading from "../PageLoading";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/api/client";
-import { formatMoney, formatPercent } from "@/lib/api/decimal";
+import { formatMoney, formatRoiPerYear } from "@/lib/api/decimal";
+import { foldRail } from "@/lib/railState";
 import type { SimulationScenarioListItem } from "@/lib/api/generated";
 
 type ScenarioSummary = SimulationScenarioListItem;
+
+const SELECTED_PARAM = "scenario";
+
+function readSelectedFromUrl(): number | null {
+  const id = Number(new URLSearchParams(window.location.search).get(SELECTED_PARAM));
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
+function urlWithSelected(id: number | null): string {
+  const url = new URL(window.location.href);
+  if (id != null) url.searchParams.set(SELECTED_PARAM, String(id)); else url.searchParams.delete(SELECTED_PARAM);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
 
 function formatYears(years: number | null | undefined): string {
   if (years == null) return "—";
@@ -31,6 +48,41 @@ export default function ScenariosPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  // True while the open panel owns a history entry, so closing can pop it instead of stacking entries.
+  const pushedEntry = useRef(false);
+  const panelHeading = useRef<HTMLHeadingElement>(null);
+  const returnFocusId = useRef<number | null>(null);
+
+  const open = useCallback((id: number) => {
+    returnFocusId.current = id;
+    setConfirmDelete(false);
+    if (id === readSelectedFromUrl()) { setSelectedId(id); return; }
+    if (readSelectedFromUrl() != null) window.history.replaceState(window.history.state, "", urlWithSelected(id));
+    else { window.history.pushState(window.history.state, "", urlWithSelected(id)); pushedEntry.current = true; }
+    setSelectedId(id);
+  }, []);
+
+  const close = useCallback(() => {
+    if (pushedEntry.current) { pushedEntry.current = false; window.history.back(); }
+    else window.history.replaceState(window.history.state, "", urlWithSelected(null));
+    setSelectedId(null);
+  }, []);
+
+  async function deleteSelected(id: number) {
+    setDeleting(true); setError("");
+    try {
+      await apiRequest(`/api/simulations/${id}`, { method: "DELETE", authenticated: true });
+      setScenarios((items) => items.filter((item) => item.id !== id));
+      returnFocusId.current = null;
+      close();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not delete the calculation.");
+    } finally {
+      setDeleting(false); setConfirmDelete(false);
+    }
+  }
 
   useEffect(() => {
     async function loadScenarios() {
@@ -45,21 +97,44 @@ export default function ScenariosPage() {
     loadScenarios();
   }, []);
 
+  // A shared or reloaded link (?scenario=…) opens the panel; browser Back closes it.
   useEffect(() => {
-    if (selectedId === null) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedId(null);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [selectedId]);
+    setSelectedId(readSelectedFromUrl());
+    const syncFromUrl = () => { pushedEntry.current = false; setSelectedId(readSelectedFromUrl()); };
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
 
   const selectedScenario = scenarios.find(s => s.id === selectedId);
+  const panelOpen = selectedScenario != null;
+
+  // Esc closes; the workspace rail folds to icons while the panel is open; mobile locks the page behind the full-screen panel.
+  useEffect(() => {
+    if (!panelOpen) return;
+    const root = document.documentElement;
+    const unfoldRail = foldRail();
+    root.dataset.wsDetailOpen = "true";
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      unfoldRail();
+      delete root.dataset.wsDetailOpen;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [panelOpen, close]);
+
+  useEffect(() => {
+    if (panelOpen) { panelHeading.current?.focus({ preventScroll: true }); return; }
+    if (returnFocusId.current != null) {
+      document.querySelector<HTMLElement>(`[data-scenario-id="${returnFocusId.current}"]`)?.focus({ preventScroll: true });
+    }
+  }, [panelOpen, selectedId]);
+
   const filteredScenarios = scenarios.filter((scenario) =>
     `${scenario.name} ${scenario.country} ${scenario.target_role}`.toLowerCase().includes(query.trim().toLowerCase())
   );
 
-  if (loading) return <div className="dashboard-layout" style={{ paddingTop: 100 }}>Loading scenarios...</div>;
+  if (loading) return <PageLoading label="Loading saved scenarios" />;
 
   return (
     <div className="dashboard-layout">
@@ -72,7 +147,7 @@ export default function ScenariosPage() {
         <p>Explore, compare and refine your education options.</p>
       </header>
 
-      <div className="scenarios-page-container">
+      <div className={`scenarios-page-container ${panelOpen ? "has-detail" : ""}`}>
         {error && <div className="workspace-status is-error" role="alert">{error}</div>}
         <div className="scenarios-main">
           
@@ -94,10 +169,20 @@ export default function ScenariosPage() {
               const isActive = scenario.status === "active" || scenario.status === "complete";
               
               return (
-                <div 
-                  key={scenario.id} 
-                  className={`sc-card ${isDark ? 'is-dark' : 'is-light'}`}
-                  onClick={() => setSelectedId(scenario.id)}
+                <div
+                  key={scenario.id}
+                  className={`sc-card ${isDark ? 'is-dark' : 'is-light'} ${selectedId === scenario.id ? 'is-selected' : ''}`}
+                  data-scenario-id={scenario.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={selectedId === scenario.id}
+                  aria-controls={panelOpen ? "scenario-panel" : undefined}
+                  onClick={() => open(scenario.id)}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+                    event.preventDefault();
+                    open(scenario.id);
+                  }}
                   style={{ cursor: "pointer" }}
                 >
                   <div className="sc-header">
@@ -184,10 +269,14 @@ export default function ScenariosPage() {
 
         {/* Side Panel */}
         {selectedScenario && (
-          <aside className="scenarios-side-panel">
-            <button className="sp-close" type="button" aria-label="Close scenario details" onClick={() => setSelectedId(null)}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
+          <aside id="scenario-panel" className="university-panel scenarios-side-panel" aria-labelledby="scenario-panel-title">
+            <header className="university-panel-bar">
+              <button type="button" className="university-panel-back" onClick={close}><span aria-hidden="true">←</span> Scenarios</button>
+              <h2 id="scenario-panel-title" ref={panelHeading} tabIndex={-1}>{selectedScenario.name}</h2>
+              <Link href={`/workspace/scenarios/${selectedScenario.id}`} className="university-panel-full">Full page</Link>
+              <button type="button" className="university-panel-close" aria-label="Close scenario details" onClick={close}>×</button>
+            </header>
+            <div className="university-panel-body scenarios-side-panel-body">
 
             <div className="sp-header">
               <small>{[selectedScenario.university, selectedScenario.country].filter(Boolean).join(" • ")}</small>
@@ -206,8 +295,8 @@ export default function ScenariosPage() {
               <div className="sp-fact">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
                 <div className="sp-fact-text">
-                  <span>ROI</span>
-                  <span>{selectedScenario.projection_id != null ? formatPercent(selectedScenario.roi_percent) : "No forecast yet"}</span>
+                  <span>ROI a year</span>
+                  <span>{selectedScenario.projection_id != null ? formatRoiPerYear(selectedScenario.roi_percent) : "No forecast yet"}</span>
                 </div>
               </div>
               <div className="sp-fact">
@@ -261,6 +350,14 @@ export default function ScenariosPage() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>
             </Link>
             <span className="sp-footer-note">Includes investment, salary, payback, evidence and calculation assumptions.</span>
+            <div className="sp-delete">
+              {confirmDelete ? <>
+                <p>Delete “{selectedScenario.name}” and its forecasts? This cannot be undone. It frees one calculation on your plan.</p>
+                <div><button type="button" className="sp-delete-confirm" disabled={deleting} onClick={() => deleteSelected(selectedScenario.id)}>{deleting ? "Deleting…" : "Delete for good"}</button>
+                  <button type="button" className="sp-delete-cancel" onClick={() => setConfirmDelete(false)}>Keep it</button></div>
+              </> : <button type="button" className="sp-delete-open" onClick={() => setConfirmDelete(true)}>Delete this calculation</button>}
+            </div>
+            </div>
           </aside>
         )}
 

@@ -1,4 +1,4 @@
-"""Official macro data (CPI inflation, exchange rates) for the countries Fence models.
+"""Official macro data (CPI inflation, exchange rates) for the countries Dream Study models.
 
 Sources need no API key: World Bank indicators, the National Bank of Ukraine and
 Narodowy Bank Polski. Values are stored as fetched; derived defaults are plain arithmetic.
@@ -23,7 +23,11 @@ logger = logging.getLogger(__name__)
 WORLD_BANK_CPI_URL = "https://api.worldbank.org/v2/country/{iso2}/indicator/FP.CPI.TOTL.ZG"
 NBU_RATE_URL = "https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange"
 NBP_RATE_URL = "https://api.nbp.pl/api/exchangerates/rates/a/{code}/{start}/{end}/"
+WORLD_BANK_ADVANCED_UNEMPLOYMENT_URL = "https://api.worldbank.org/v2/country/{iso2}/indicator/SL.UEM.ADVN.ZS"
 EUROSTAT_MIN_WAGE_URL = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/earn_mw_cur"
+# Average full-time adjusted salary per employee, national currency per year: how fast pay in the economy grows.
+EUROSTAT_AVERAGE_WAGE_URL = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_fte"
+REAL_WAGE_WINDOW_YEARS = 7
 
 # Country metadata only: ISO code, local currency and which central bank publishes its rates.
 COUNTRIES: dict[str, dict[str, str]] = {
@@ -90,6 +94,19 @@ class EconomicDataService:
             stored += 1
         return stored
 
+    def _fetch_graduate_unemployment(self, country: str, iso2: str) -> int:
+        data = self._get_json(WORLD_BANK_ADVANCED_UNEMPLOYMENT_URL.format(iso2=iso2), {"format": "json", "mrnev": 3, "per_page": 3})
+        if not isinstance(data, list) or len(data) < 2 or not isinstance(data[1], list):
+            return 0
+        stored = 0
+        for row in data[1]:
+            if row.get("value") is None:
+                continue
+            self._upsert(country, "graduate_unemployment", date(int(row["date"]), 12, 31), Decimal(str(row["value"])), "percent",
+                         "World Bank, Unemployment with advanced education (%)", "https://data.worldbank.org/indicator/SL.UEM.ADVN.ZS")
+            stored += 1
+        return stored
+
     def _nbu_rate(self, quote: str, on: date) -> Decimal | None:
         data = self._get_json(NBU_RATE_URL, {"valcode": quote, "date": on.strftime("%Y%m%d"), "json": ""})
         if isinstance(data, list) and data and data[0].get("rate") is not None:
@@ -140,6 +157,34 @@ class EconomicDataService:
             stored += 1
         return stored
 
+    def _fetch_average_wage(self, country: str, meta: dict[str, str]) -> int:
+        """Yearly average full-time salary in national currency (Eurostat nama_10_fte)."""
+        data = self._get_json(EUROSTAT_AVERAGE_WAGE_URL, {"geo": meta["iso2"], "unit": "NAC", "format": "JSON", "lang": "en"})
+        periods = {index: label for label, index in data["dimension"]["time"]["category"]["index"].items()}
+        stored = 0
+        for key, value in data.get("value", {}).items():
+            self._upsert(country, "average_wage", date(int(periods[int(key)]), 12, 31), Decimal(str(value)), f"{meta['currency']} per year",
+                         "Eurostat, average full-time adjusted salary per employee (nama_10_fte)",
+                         f"https://ec.europa.eu/eurostat/databrowser/view/nama_10_fte/default/table?geo={meta['iso2']}")
+            stored += 1
+        return stored
+
+    def _real_wage_growth(self, country: str, inflation: list[EconomicIndicator]) -> tuple[Decimal | None, str | None, EconomicIndicator | None]:
+        """Median yearly growth of the average salary above inflation over the recent window, in percent."""
+        wages = self._rows(country, "average_wage")
+        cpi = {row.period.year: row.value for row in inflation}
+        growth: list[tuple[int, Decimal]] = []
+        for previous, current in zip(wages, wages[1:]):
+            year = current.period.year
+            if year - previous.period.year == 1 and previous.value > 0 and year in cpi:
+                nominal = current.value / previous.value
+                growth.append((year, (nominal / (Decimal("1") + cpi[year] / Decimal("100")) - Decimal("1")) * Decimal("100")))
+        window = growth[-REAL_WAGE_WINDOW_YEARS:]
+        if len(window) < 3:
+            return None, None, None
+        value = Decimal(str(median([item for _, item in window]))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        return value, f"{window[0][0]}–{window[-1][0]}", wages[-1]
+
     def _fetch_register_median(self, country: str, meta: dict[str, str], today: date) -> int:
         """Median monthly salary of all vacancies in the State Employment Service register."""
         from app.services.market_ingestion_service import MarketIngestionService
@@ -160,8 +205,10 @@ class EconomicDataService:
         meta = COUNTRIES[name]
         today = today or date.today()
         result = {"cpi_inflation": self._fetch_inflation(name, meta["iso2"], today), "fx_rate": self._fetch_fx(name, meta, today)}
+        result["graduate_unemployment"] = self._fetch_graduate_unemployment(name, meta["iso2"])
         if meta["baseline"] == "minimum_wage":
             result["minimum_wage"] = self._fetch_minimum_wage(name, meta)
+            result["average_wage"] = self._fetch_average_wage(name, meta)
         else:
             result["median_vacancy_wage"] = self._fetch_register_median(name, meta, today)
         self.db.commit()
@@ -198,6 +245,9 @@ class EconomicDataService:
 
         baseline_rows = self._rows(name, meta.get("baseline", "")) if meta else []
         baseline = baseline_rows[-1] if baseline_rows else None
+        real_growth, real_window, wage_source = self._real_wage_growth(name, inflation)
+        unemployment_rows = self._rows(name, "graduate_unemployment")
+        unemployment = unemployment_rows[-1] if unemployment_rows else None
 
         series = []
         for indicator, rows in (("cpi_inflation", inflation), ("fx_rate", fx), (meta.get("baseline", "baseline"), baseline_rows)):
@@ -224,5 +274,12 @@ class EconomicDataService:
             "baseline_wage_period": baseline.period if baseline else None,
             "baseline_wage_source_name": baseline.source_name if baseline else None,
             "baseline_wage_source_url": baseline.source_url if baseline else None,
+            # Pay in the economy grows faster (or slower) than prices: the median real growth of the average salary.
+            "real_wage_growth_percent": real_growth,
+            "real_wage_growth_window": real_window,
+            "real_wage_source_name": wage_source.source_name if wage_source else None,
+            "real_wage_source_url": wage_source.source_url if wage_source else None,
+            "graduate_unemployment_percent": unemployment.value if unemployment else None,
+            "graduate_unemployment_year": unemployment.period.year if unemployment else None,
             "series": series,
         }

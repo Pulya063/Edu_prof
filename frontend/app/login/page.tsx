@@ -8,16 +8,20 @@ import GoogleAuthButton, { OAUTH_ERROR_MESSAGES } from "../components/GoogleAuth
 import "../styles/auth.css";
 
 import AuthBrandArt from "../components/AuthBrandArt";
+import PasswordInput from "@/components/auth/PasswordInput";
+import { humanizeIssue, type ValidationIssue } from "@/lib/api/client";
+
 type ApiError = {
-  detail?: string | Array<{ msg?: string }>;
+  detail?: string | ValidationIssue[];
 };
 
 async function parseError(res: Response): Promise<string> {
   try {
     const body = (await res.json()) as ApiError;
     if (typeof body.detail === "string") return body.detail;
-    const msg = body.detail?.find((d) => d.msg)?.msg;
-    if (msg) return msg.replace(/^Value error,\s*/i, "");
+    // Same wording as every other form: raw Pydantic text is mapped to a short sentence.
+    const issue = body.detail?.find((d) => d.msg || d.type);
+    if (issue) return humanizeIssue(issue);
   } catch {
     /* ignore */
   }
@@ -40,6 +44,11 @@ export default function LoginPage() {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // The form uses noValidate for its own styled messages, so empty fields are caught here instead of by the API.
+    if (!email.trim() || !password) {
+      setError("Enter your email and password.");
+      return;
+    }
     setBusy(true);
     setError("");
 
@@ -73,11 +82,12 @@ export default function LoginPage() {
   return (
     <div className="auth-shell">
       {/* Left brand panel */}
-      <div className="auth-brand-panel" aria-hidden="true">
-        <Link href="/workspace/overview" className="auth-brand-logo">
-          <span>F</span>
+      {/* Not aria-hidden: it holds the focusable home link. The artwork hides itself. */}
+      <div className="auth-brand-panel">
+        <Link href="/" className="auth-brand-logo" aria-label="Dream Study home">
+          <span>DS</span>
           <div>
-            <b>Fence</b>
+            <b>Dream Study</b>
             <small>Education decisions</small>
           </div>
         </Link>
@@ -103,7 +113,7 @@ export default function LoginPage() {
       <div className="auth-form-panel">
         <div className="auth-form-header">
           <p>Welcome back</p>
-          <h2>Sign in to Fence</h2>
+          <h2>Sign in to Dream Study</h2>
         </div>
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
@@ -129,9 +139,8 @@ export default function LoginPage() {
 
           <div className="auth-field">
             <label htmlFor="login-password">Password</label>
-            <input
+            <PasswordInput
               id="login-password"
-              type="password"
               autoComplete="current-password"
               placeholder="Your password"
               required

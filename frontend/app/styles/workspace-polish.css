@@ -1,0 +1,126 @@
+/* Polish layer for the workspace, loaded after the other workspace sheets.
+   1. Even outlines: one 2px ink border all round and a soft shadow instead of hard offset "soles" of 3 to 7px.
+   2. Themes from Settings: a softer dark theme that keeps lime and violet on accents, and a calm monochrome.
+   3. Settings theme picker with a preview of each theme.
+   4. Small fixes: the Active pill, room under the calculator form, the CV assistant. */
+
+/* ---------- 1. Even outlines ---------- */
+.workspace-shell {
+  --ws-rest:0 1px 2px rgba(23,24,25,.06), 0 10px 24px -14px rgba(23,24,25,.28);
+  --ws-lift:0 2px 4px rgba(23,24,25,.08), 0 18px 32px -14px rgba(23,24,25,.34);
+  --ws-press:0 1px 2px rgba(23,24,25,.14);
+  --lv-shadow:var(--ws-rest);
+  --lv-shadow-lift:var(--ws-lift);
+}
+
+/* ---------- 2. Themes ---------- */
+/* Dark: the page is inverted at the root (so fixed bars keep their place), then softened so the background is
+   graphite rather than black and text is warm grey rather than white. A root filter cannot render the bright brand
+   lime on a dark page (measured: the closest reachable colour is olive), so accents come out a calm sage green.
+   An exact-colour dark theme needs colour tokens across the workspace stylesheets. */
+html[data-ws-theme="dark"] { filter:invert(1) hue-rotate(180deg) contrast(.88); background:#fff; }
+html[data-ws-theme="dark"] :is(img, video, picture, canvas, iframe) { filter:invert(1) hue-rotate(180deg); }
+/* Soft shadows would turn into light halos once inverted. */
+html[data-ws-theme="dark"] .workspace-shell { --ws-rest:none; --ws-lift:0 0 0 1px rgba(23,24,25,.2); --ws-press:none; }
+html[data-ws-theme="dark"] .workspace-shell :is(.sketch-btn-primary,.btn-new-scenario,.btn-create,.forecast-action button):hover:not(:disabled) { box-shadow:none; }
+
+/* Surfaces that are dark already keep their own colours, and so do lime and violet accents
+   (buttons, pills, tiles): inverted they turned muddy green and purple. */
+html[data-ws-theme="dark"] :is(
+  .workspace-rail, .sketch-card-dark, .cc-card--dark, .forecast-preview, .ov-goal
+):not(:is(.workspace-rail, .sketch-card-dark, .cc-card--dark, .forecast-preview, .ov-goal) *) { filter:invert(1) hue-rotate(180deg); }
+html[data-ws-theme="dark"] :is(
+  .btn-create, .btn-new-scenario, .btn-open-prediction, .btn-edit-profile, .btn-plan-options, .btn-sp-full, .btn-official-site,
+  .compare-search-button, .compare-active button, .settings-save, .sketch-btn-primary, .btn-lime, .form-submit, .forecast-action button,
+  .ws-status-pill, .ov-button--lime, .ov-pill, .ov-count, .plan-pill, .wbn-btn, .ud-btn-full.is-lime, .uprof-btn.is-primary,
+  .calculation-kpis > div, .sketch-chip.is-active, .uni-type-btn.is-active, .preview-live-card, .input-section-title > span,
+  .form-section-heading > span, .demo-pill, .university-verified, .settings-theme-preview, .settings-theme-check, .workspace-rail-toggle
+):not(:is(.workspace-rail, .sketch-card-dark, .cc-card--dark, .forecast-preview, .ov-goal) *) { filter:invert(1) hue-rotate(180deg); }
+html[data-ws-theme="dark"] :is(.workspace-rail, .sketch-card-dark, .cc-card--dark, .forecast-preview, .ov-goal, .btn-create, .btn-sp-full, .preview-live-card) :is(img, video, picture, canvas, iframe) { filter:none; }
+
+/* Monochrome: no colour, slightly lower contrast so it reads calm rather than stark. */
+html[data-ws-theme="monochrome"] { filter:grayscale(1) contrast(.96); }
+
+/* ---------- 3. Settings: theme picker ---------- */
+.workspace-shell .settings-theme-block { display:grid; gap:14px; padding:20px 0 2px; border-top:1px solid #dbe2e8; }
+.workspace-shell .settings-theme-label strong,
+.workspace-shell .settings-theme-label span { display:block; }
+.workspace-shell .settings-theme-label span { margin-top:5px; color:#617492; font-size:12px; }
+.workspace-shell .settings-theme-options { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; }
+.workspace-shell .settings-theme {
+  display:grid; gap:10px; min-width:0; height:auto; padding:10px 10px 12px; border:2px solid #e3e4dc; border-radius:18px;
+  background:#fff; color:#171819; text-align:left; font:700 14px var(--font-dmsans),sans-serif; cursor:pointer; box-shadow:none;
+  transition:border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.workspace-shell .settings-theme:hover { border-color:#b9bcae; transform:translateY(-2px); box-shadow:var(--ws-rest); }
+.workspace-shell .settings-theme:focus-visible { outline:3px solid #171819; outline-offset:3px; }
+.workspace-shell .settings-theme.is-on { border-color:#171819; }
+.workspace-shell .settings-theme-name { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 2px; }
+.workspace-shell .settings-theme-check {
+  display:grid; place-items:center; flex:0 0 20px; width:20px; height:20px; border-radius:50%;
+  background:#b7ff2a; color:#171819; font-size:12px; font-weight:900; opacity:0; transform:scale(.6); transition:opacity .16s ease, transform .16s ease;
+}
+.workspace-shell .settings-theme.is-on .settings-theme-check { opacity:1; transform:none; }
+
+/* The preview: a tiny workspace with its rail, a title, two lines and a card with an accent. */
+.workspace-shell .settings-theme-preview {
+  --p-bg:#f7f7f3; --p-rail:#171819; --p-ink:#171819; --p-line:#d4d6cc; --p-card:#fff; --p-card-line:#e3e4dc; --p-accent:#b7ff2a;
+  position:relative; display:block; aspect-ratio:16 / 10; overflow:hidden; border-radius:11px; background:var(--p-bg);
+  box-shadow:inset 0 0 0 1px rgba(23,24,25,.08);
+}
+.workspace-shell .settings-theme.is-dark .settings-theme-preview { --p-bg:#1d1e20; --p-rail:#0f1011; --p-ink:#e7e7e2; --p-line:#46484c; --p-card:#28292c; --p-card-line:#36383b; --p-accent:#b7ff2a; }
+.workspace-shell .settings-theme.is-monochrome .settings-theme-preview { --p-bg:#f3f3f3; --p-rail:#1f1f1f; --p-ink:#1f1f1f; --p-line:#c4c4c4; --p-card:#fff; --p-card-line:#e2e2e2; --p-accent:#9b9b9b; }
+.workspace-shell .settings-theme-preview i { position:absolute; display:block; border-radius:3px; }
+.workspace-shell .settings-theme-preview .tp-rail { top:0; bottom:0; left:0; width:17%; border-radius:0; background:var(--p-rail); }
+.workspace-shell .settings-theme-preview .tp-title { top:15%; left:25%; width:46%; height:10%; background:var(--p-ink); }
+.workspace-shell .settings-theme-preview .tp-line { top:32%; left:25%; width:58%; height:6%; background:var(--p-line); }
+.workspace-shell .settings-theme-preview .tp-line.is-short { top:42%; width:38%; }
+.workspace-shell .settings-theme-preview .tp-card { top:58%; left:25%; right:8%; bottom:12%; border-radius:6px; background:var(--p-card); box-shadow:inset 0 0 0 1px var(--p-card-line); }
+.workspace-shell .settings-theme-preview .tp-accent { top:66%; right:13%; width:20%; height:14%; border-radius:999px; background:var(--p-accent); }
+.workspace-shell .settings-panel .settings-save { margin-top:24px; }
+@media (max-width:420px) {
+  .workspace-shell .settings-theme-options { gap:8px; }
+  .workspace-shell .settings-theme { padding:8px 8px 10px; font-size:13px; }
+}
+
+/* ---------- 4. Small fixes ---------- */
+/* Active / Draft pill: the dot no longer gets squeezed and the label sits in the middle. */
+.workspace-shell .ws-status-pill { display:inline-flex; align-items:center; justify-content:center; gap:6px; line-height:1; padding:6px 11px 6px 10px; white-space:nowrap; }
+.workspace-shell .ws-status-pill::before { flex:0 0 6px; width:6px; height:6px; }
+
+/* Calculator: room under the form so its last section and outline are not cut off at the end of the scroll. */
+.workspace-shell .scenario-workbench { padding-bottom:clamp(40px, 5vw, 64px); }
+
+/* CV assistant: blocks that open are scrolled to just below the fixed top bar. */
+.workspace-shell :is(.resume-review, .cv-builder) { scroll-margin-top:84px; }
+.workspace-shell .resume-saved {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:12px; margin-top:14px; padding:12px 14px;
+  border:2px solid #171819; border-radius:18px; background:#f7f7f3;
+}
+.workspace-shell .resume-saved-icon { display:grid; place-items:center; width:40px; height:40px; border:2px solid #171819; border-radius:12px; background:#d7c7ff; font:800 12px var(--font-manrope),sans-serif; }
+.workspace-shell .resume-saved strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+.workspace-shell .resume-saved div > span { display:block; margin-top:2px; color:#5e6469; font-size:12px; }
+.workspace-shell .resume-saved-action { height:36px; padding:0 14px; border:2px solid #171819; border-radius:999px; background:#fff; color:#171819; font:800 13px var(--font-dmsans),sans-serif; cursor:pointer; }
+.workspace-shell .resume-saved-action.is-quiet { border-color:transparent; background:transparent; text-decoration:underline; text-underline-offset:3px; }
+.workspace-shell .resume-saved-action:disabled { opacity:.5; cursor:not-allowed; }
+.workspace-shell .resume-notice { margin:10px 0 0; color:#3f6a00; font-size:13px; font-weight:700; }
+.workspace-shell .resume-keep {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; padding:14px 16px;
+  border:2px solid #171819; border-radius:18px; background:#f3ffdc; font-size:13px; font-weight:600;
+}
+.workspace-shell .resume-keep .btn-upload { flex:0 0 auto; }
+@media (max-width:600px) {
+  .workspace-shell .resume-saved { grid-template-columns:auto minmax(0,1fr); }
+  .workspace-shell .resume-saved-action { grid-column:span 1; justify-self:start; }
+}
+
+/* Temporary Dream Study monogram in the rail until the new icon is made (the old mark drew an F in CSS). */
+.workspace-shell .workspace-brand > span { font:800 15px/1 var(--font-manrope),sans-serif; letter-spacing:-.04em; color:#171819; }
+.workspace-shell .workspace-brand > span::before,
+.workspace-shell .workspace-brand > span::after { content:none; }
+/* "Dream Study" is longer than the old name: keep it on one line clear of the rail's collapse button. */
+.workspace-shell .workspace-brand b { font-size:21px; letter-spacing:-.045em; white-space:nowrap; }
+/* The name used to sit at the bottom of a two-row grid (a caption was below it): one row now, centred on the mark. */
+.workspace-shell .workspace-brand { align-items:center; }
+.workspace-shell .workspace-brand > span { grid-row:auto; }
+.workspace-shell .workspace-brand b { align-self:center; line-height:1; }

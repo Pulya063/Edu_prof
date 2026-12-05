@@ -12,7 +12,7 @@ export default function PlansPage() {
   const [cycle, setCycle] = useState<BillingCycle>("yearly");
 
   return <main className="plans-page">
-    <header className="plans-header"><a href="/" className="plans-brand"><span>F</span> Fence <small>pricing</small></a><a href="/" className="plans-back">Back to overview <span aria-hidden="true">↗</span></a></header>
+    <header className="plans-header"><a href="/" className="plans-brand"><span>DS</span> Dream Study <small>pricing</small></a><a href="/" className="plans-back">Back to overview <span aria-hidden="true">↗</span></a></header>
     <div className="plans-art" aria-hidden="true"><span className="plans-art-window plans-art-window--violet" /><span className="plans-art-window plans-art-window--lime" /><span className="plans-art-spot plans-art-spot--lime" /><span className="plans-art-spot plans-art-spot--violet" /><span className="plans-art-line plans-art-line--one" /><span className="plans-art-line plans-art-line--two" /></div>
     <section className="plans-hero" aria-labelledby="plans-title"><p className="plans-eyebrow">PRICING / BILLED VIA STRIPE</p><h1 id="plans-title">Choose the depth<br /><em>your decision needs.</em></h1><p>Compare the planned tiers for education ROI, career scenarios, and roadmap support. Payment happens on Stripe&rsquo;s hosted checkout; your plan activates once Stripe confirms it.</p></section>
 

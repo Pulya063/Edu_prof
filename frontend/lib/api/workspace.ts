@@ -42,6 +42,6 @@ export function workspaceFetch<T>(url: string, init: RequestInit = {}): Promise<
   return apiRequest<T>(url, {
     ...init,
     authenticated: true,
-    fallbackMessage: "Fence could not complete this workspace request.",
+    fallbackMessage: "Dream Study could not complete this workspace request.",
   });
 }

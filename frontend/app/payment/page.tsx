@@ -45,7 +45,7 @@ export default function PaymentPage() {
   const canCheckout = Boolean(catalog?.configured && option?.available && !isCurrentPlan && !submitting);
 
   let buttonLabel = "Continue to secure checkout";
-  let note = "You will pay on Stripe's hosted page. Fence never sees your card details.";
+  let note = "You will pay on Stripe's hosted page. Dream Study never sees your card details.";
   if (!catalog && !loadError) buttonLabel = "Loading plans…";
   else if (loadError) { buttonLabel = "Checkout unavailable"; note = loadError; }
   else if (!catalog?.configured) { buttonLabel = "Checkout not configured yet"; note = "Payments are not connected on this environment yet. No charge can occur."; }
@@ -74,7 +74,7 @@ export default function PaymentPage() {
       <div className="payment-art" aria-hidden="true"><span /><span /><i /></div>
       <header className="payment-header">
         <Link href="/pricing" className="payment-back"><ArrowLeft size={16} aria-hidden="true" /> Back to plans</Link>
-        <span className="payment-brand"><b>F</b> Fence <small>checkout</small></span>
+        <span className="payment-brand"><b>DS</b> Dream Study <small>checkout</small></span>
       </header>
       <section className="payment-shell" aria-labelledby="payment-title">
         <div className="payment-copy">

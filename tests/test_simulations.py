@@ -145,7 +145,7 @@ def test_simulation_scenario_revision_flow(client, monkeypatch):
     )
     assert projection.status_code == 201
     forecast = projection.get_json()
-    assert forecast["methodology_version"] == "scenario-projection-v5"
+    assert forecast["methodology_version"] == "scenario-projection-v6"
     # Manual salary: only the base scenario exists, and NPV stays null without a discount rate.
     assert [item["scenario"] for item in forecast["scenario_outcomes"]] == ["base"]
     assert forecast["scenario_outcomes"][0]["roi_percent"] == forecast["roi_percent"]

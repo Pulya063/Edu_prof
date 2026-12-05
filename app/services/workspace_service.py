@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from datetime import UTC, datetime
 from math import ceil
 from typing import Any
 
-from sqlalchemy import desc, func, select
+from sqlalchemy import case, desc, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.exceptions import AppError
@@ -12,11 +13,13 @@ from app.models import EducationProgram, SimulationScenario, University, User, U
 from app.schemas import RoadmapPreviewRequest, WorkspacePreferences, WorkspaceProfile
 from app.services.economic_data_service import COUNTRIES
 from app.services.university_catalog_service import UniversityCatalogService
+from app.services.university_facts_service import facts_for
 from app.services.university_profile_service import UniversityProfileService
 
 
 DEFAULT_PROFILE = WorkspaceProfile().model_dump()
 DEFAULT_PREFERENCES = WorkspacePreferences().model_dump()
+SAVED_RESUME_MAX_CHARS = 20_000
 DEFAULT_CONNECTIONS = {
     "youtube": {"connected": False, "available": False, "label": "Integration not configured"},
     "github": {"connected": False, "available": False, "label": "OAuth not configured"},
@@ -24,10 +27,10 @@ DEFAULT_CONNECTIONS = {
 }
 
 COURSES = [
-    {"id": "sql-fundamentals", "title": "SQL fundamentals", "description": "Learn the core concepts of SQL and practice with real-world data examples.", "level": "Beginner", "language": "English", "format": "Self-paced", "duration": "4–6 hours", "skills": ["SQL", "Databases"], "provider_name": "Fence learning catalog", "provider_url": None},
-    {"id": "fastapi-zero", "title": "FastAPI from zero", "description": "Build practical APIs with validation, documentation and testing.", "level": "Beginner", "language": "English", "format": "Self-paced", "duration": "6–8 hours", "skills": ["FastAPI", "APIs", "Python"], "provider_name": "Fence learning catalog", "provider_url": None},
-    {"id": "git-essentials", "title": "Git essentials", "description": "Master version control with Git and collaborate confidently on real projects.", "level": "Beginner", "language": "English", "format": "Self-paced", "duration": "3–5 hours", "skills": ["Git", "Version control"], "provider_name": "Fence learning catalog", "provider_url": None},
-    {"id": "python-testing", "title": "Python testing", "description": "Write reliable automated tests and improve the quality of your projects.", "level": "Intermediate", "language": "English", "format": "Self-paced", "duration": "5–7 hours", "skills": ["Python", "Testing", "Pytest"], "provider_name": "Fence learning catalog", "provider_url": None},
+    {"id": "sql-fundamentals", "title": "SQL fundamentals", "description": "Learn the core concepts of SQL and practice with real-world data examples.", "level": "Beginner", "language": "English", "format": "Self-paced", "duration": "4–6 hours", "skills": ["SQL", "Databases"], "provider_name": "Dream Study learning catalog", "provider_url": None},
+    {"id": "fastapi-zero", "title": "FastAPI from zero", "description": "Build practical APIs with validation, documentation and testing.", "level": "Beginner", "language": "English", "format": "Self-paced", "duration": "6–8 hours", "skills": ["FastAPI", "APIs", "Python"], "provider_name": "Dream Study learning catalog", "provider_url": None},
+    {"id": "git-essentials", "title": "Git essentials", "description": "Master version control with Git and collaborate confidently on real projects.", "level": "Beginner", "language": "English", "format": "Self-paced", "duration": "3–5 hours", "skills": ["Git", "Version control"], "provider_name": "Dream Study learning catalog", "provider_url": None},
+    {"id": "python-testing", "title": "Python testing", "description": "Write reliable automated tests and improve the quality of your projects.", "level": "Intermediate", "language": "English", "format": "Self-paced", "duration": "5–7 hours", "skills": ["Python", "Testing", "Pytest"], "provider_name": "Dream Study learning catalog", "provider_url": None},
 ]
 
 RESOURCES = [
@@ -48,6 +51,8 @@ def _merged_workspace_data(user: User) -> dict[str, Any]:
         "preferences": {**DEFAULT_PREFERENCES, **stored.get("preferences", {})},
         "connections": {**DEFAULT_CONNECTIONS, **stored.get("connections", {})},
         "saved_course_ids": list(stored.get("saved_course_ids", [])),
+        # The CV text the user chose to keep; served only by the resume endpoints, never in the workspace state.
+        "saved_resume": stored.get("saved_resume") if isinstance(stored.get("saved_resume"), dict) else None,
     }
 
 
@@ -96,25 +101,56 @@ class WorkspaceService:
 
     def state_for_user(self, user: User) -> dict[str, Any]:
         state = _merged_workspace_data(user)
+        state.pop("saved_resume", None)
         scenarios = self.session.scalar(select(func.count()).select_from(SimulationScenario).where(SimulationScenario.user_id == user.id)) or 0
         # Roadmap is admin-only for now; other users get roadmap=None.
         roadmap = self.session.execute(select(UserRoadmap).where(UserRoadmap.user_id == user.id).order_by(desc(UserRoadmap.updated_at))).scalars().first() if user.is_admin else None
         roadmap_data = None
         if roadmap:
             roadmap_data = {"id": roadmap.id, "target_job": roadmap.target_job, "updated_at": roadmap.updated_at.isoformat(), "plan": normalize_roadmap(roadmap.roadmap_data, roadmap.target_job)}
-        return {"user": {"id": user.id, "username": user.username, "email": user.email, "plan": user.plan, "scenario_count": scenarios}, **state, "roadmap": roadmap_data}
+        from app.services.plan_service import get_plan_details
+        return {"user": {"id": user.id, "username": user.username, "email": user.email, "plan": user.plan, "scenario_count": scenarios,
+                         "scenario_limit": get_plan_details(user)["limit"]}, **state, "roadmap": roadmap_data}
 
     def update_profile(self, user: User, username: str | None, profile: WorkspaceProfile) -> dict[str, Any]:
         if username:
             existing = self.session.execute(select(User.id).where(func.lower(User.username) == username.casefold(), User.id != user.id)).scalar_one_or_none()
             if existing is not None:
-                raise AppError("Це ім'я користувача вже зайняте", status_code=409)
+                raise AppError("This username is already taken", status_code=409)
             user.username = username
         state = _merged_workspace_data(user)
         state["profile"] = profile.model_dump()
         user.workspace_data = state
         self.session.commit()
         return self.state_for_user(user)
+
+    @staticmethod
+    def saved_resume(user: User) -> dict[str, Any] | None:
+        """The kept CV with its text, or None."""
+        return _merged_workspace_data(user)["saved_resume"]
+
+    @staticmethod
+    def saved_resume_summary(saved: dict[str, Any] | None) -> dict[str, Any] | None:
+        if not saved:
+            return None
+        return {key: saved.get(key) for key in ("filename", "saved_at", "word_count", "score", "max_score")}
+
+    def save_resume(self, user: User, filename: str, text: str, review: dict[str, Any]) -> dict[str, Any]:
+        """Keep the CV's extracted text (not the file) so it can be checked again without uploading."""
+        state = _merged_workspace_data(user)
+        state["saved_resume"] = {
+            "filename": filename[:200], "text": text[:SAVED_RESUME_MAX_CHARS], "saved_at": datetime.now(UTC).isoformat(),
+            "word_count": review.get("word_count"), "score": review.get("score"), "max_score": review.get("max_score"),
+        }
+        user.workspace_data = state
+        self.session.commit()
+        return state["saved_resume"]
+
+    def forget_resume(self, user: User) -> None:
+        state = _merged_workspace_data(user)
+        state["saved_resume"] = None
+        user.workspace_data = state
+        self.session.commit()
 
     def update_preferences(self, user: User, preferences: WorkspacePreferences) -> dict[str, Any]:
         state = _merged_workspace_data(user)
@@ -155,7 +191,7 @@ class WorkspaceService:
 
     def set_course_saved(self, user: User, course_id: str, saved: bool) -> dict[str, Any]:
         if course_id not in {course["id"] for course in COURSES}:
-            raise AppError("Курс не знайдено", status_code=404)
+            raise AppError("Course not found", status_code=404)
         state = _merged_workspace_data(user)
         course_ids = set(state["saved_course_ids"])
         course_ids.add(course_id) if saved else course_ids.discard(course_id)
@@ -165,17 +201,25 @@ class WorkspaceService:
         return next({**course, "saved": saved} for course in COURSES if course["id"] == course_id)
 
     @staticmethod
-    def _university_summary(university: University, faculty: str = "") -> dict[str, Any]:
+    def _university_summary(university: University, faculty: str = "", programme_count: int = 0) -> dict[str, Any]:
         programs = university.programs
         if faculty:
             programs = [program for program in programs if faculty.casefold() in program.name.casefold()] or programs
         program: EducationProgram | None = programs[0] if programs else None
         profile = university.profile.payload if university.profile else {}
+        facts = facts_for(university)
+        fees = (facts or {}).get("fees") or {}
         return {
+            # Verified facts (address, official fee list, programme catalogue) for the top universities.
+            "verified_facts": facts is not None,
+            "fee_min": float(fees["min_per_year"]) if fees.get("min_per_year") is not None else None,
+            "fee_max": float(fees["max_per_year"]) if fees.get("max_per_year") is not None else None,
+            "fee_currency": fees.get("currency"),
+            "programme_count": programme_count or None,
             "id": f"db-{university.id}",
             "name": university.name,
             "country": university.country,
-            "city": (profile.get("facts") or {}).get("city") or university.state_province,
+            "city": (profile.get("facts") or {}).get("city") or ((facts or {}).get("address") or {}).get("city") or university.state_province,
             "website": university.website,
             "description": program.description if program and program.description else profile.get("summary"),
             "annual_tuition": float(program.tuition_cost) if program else None,
@@ -187,19 +231,108 @@ class WorkspaceService:
             "data_quality": "database" if program else "directory",
         }
 
-    def universities(self, country: str, faculty: str, query: str, limit: int = 24) -> list[dict[str, Any]]:
+    def universities(
+        self, country: str, faculty: str, query: str, limit: int = 24, *,
+        programme: str | list[str] = "", city: str = "", has_fees: bool = False, sort: str = "relevance",
+    ) -> list[dict[str, Any]]:
+        """Catalogue search. Name words and programmes (any of them) run in SQL; city, fees and sorting use the verified facts."""
+        from app.models import StudyProgramme
+        from app.services.university_facts_service import sync_programmes
+
         if country:
             UniversityCatalogService(self.session).ensure_country(country)
-        statement = select(University).options(selectinload(University.programs), selectinload(University.profile))
+        from app.models import UniversityRegisterFacts
+
+        statement = select(University).options(selectinload(University.programs), selectinload(University.profile), selectinload(University.register_facts))
         if country:
             statement = statement.where(func.lower(University.country) == country.casefold())
+        # The catalogue name is often English; the register keeps the official (Polish/Ukrainian) one.
+        official = select(UniversityRegisterFacts.university_id)
         for word in query.split():
-            statement = statement.where(University.name.ilike(f"%{word}%"))
+            statement = statement.where(or_(University.name.ilike(f"%{word}%"), University.id.in_(official.where(UniversityRegisterFacts.registry_name.ilike(f"%{word}%")))))
+        programmes = [programme] if isinstance(programme, str) else list(programme)
+        programmes = [name for name in programmes if name]
+        if programmes:
+            if self.session.query(StudyProgramme.id).first() is None:
+                sync_programmes(self.session)
+            offered = or_(*(StudyProgramme.name.ilike(f"%{name}%") for name in programmes))
+            statement = statement.where(University.id.in_(select(StudyProgramme.university_id).where(offered)))
         has_programs = select(EducationProgram.id).where(EducationProgram.university_id == University.id).exists()
         rows = self.session.execute(
-            statement.order_by(has_programs.desc(), func.length(University.name), University.name).limit(limit)
+            statement.order_by(has_programs.desc(), func.length(University.name), University.name).limit(400)
         ).scalars().unique().all()
-        return [self._university_summary(university, faculty) for university in rows]
+        counts = dict(self.session.execute(
+            select(StudyProgramme.university_id, func.count(StudyProgramme.id))
+            .where(StudyProgramme.university_id.in_([row.id for row in rows]))
+            .group_by(StudyProgramme.university_id)
+        ).all()) if rows else {}
+        items = [self._university_summary(university, faculty, counts.get(university.id, 0)) for university in rows]
+        if city:
+            items = [item for item in items if city.casefold() in (item.get("city") or "").casefold()]
+        if has_fees:
+            items = [item for item in items if item.get("fee_min") is not None or item.get("annual_tuition") is not None]
+        if sort == "name":
+            items.sort(key=lambda item: item["name"].casefold())
+        elif sort in ("fee_low", "fee_high"):
+            def fee(item: dict[str, Any]) -> float | None:
+                return item.get("fee_min") if item.get("fee_min") is not None else item.get("annual_tuition")
+            priced = [item for item in items if fee(item) is not None]
+            priced.sort(key=lambda item: fee(item), reverse=sort == "fee_high")  # type: ignore[arg-type, return-value]
+            items = priced + [item for item in items if fee(item) is None]
+        elif sort == "programmes":
+            items.sort(key=lambda item: item.get("programme_count") or 0, reverse=True)
+        else:
+            # Relevance: universities with verified facts first, the biggest programme catalogues leading.
+            items.sort(key=lambda item: (not item.get("verified_facts"), -(item.get("programme_count") or 0)))
+        return items[:limit]
+
+    def university_suggestions(self, field: str, query: str, country: str = "", limit: int = 8) -> list[dict[str, Any]]:
+        """Type-ahead values for the catalogue search: university names, cities or programme names."""
+        from app.models import StudyProgramme
+
+        needle = query.strip().casefold()
+        if len(needle) < 2:
+            return []
+        if field == "name":
+            from app.models import UniversityRegisterFacts
+
+            names: list[str] = []
+            for column, base in ((University.name, select(University.name)), (UniversityRegisterFacts.registry_name, select(UniversityRegisterFacts.registry_name).join(University))):
+                statement = base.where(column.ilike(f"%{query.strip()}%"))
+                if country:
+                    statement = statement.where(func.lower(University.country) == country.casefold())
+                names += self.session.execute(statement.order_by(column.ilike(f"{query.strip()}%").desc(), func.length(column), column).limit(limit)).scalars().all()
+            names.sort(key=lambda name: (not name.casefold().startswith(needle), len(name)))
+            return [{"value": name} for name in list(dict.fromkeys(names))[:limit]]
+        if field == "programme":
+            # "Informatyka" and "informatyka" are one programme: group case-insensitively, show the capitalised spelling.
+            key = func.lower(StudyProgramme.name)
+            statement = select(func.min(StudyProgramme.name), func.max(StudyProgramme.name), func.count(StudyProgramme.id)).where(StudyProgramme.name.ilike(f"%{query.strip()}%"))
+            if country:
+                statement = statement.where(func.lower(StudyProgramme.country) == country.casefold())
+            starts = func.max(case((StudyProgramme.name.ilike(f"{query.strip()}%"), 1), else_=0))
+            rows = self.session.execute(
+                statement.group_by(key).order_by(starts.desc(), func.count(StudyProgramme.id).desc(), key).limit(limit)
+            ).all()
+            return [{"value": low if low[:1].isupper() else high, "count": count} for low, high, count in rows]
+        # Cities live in the verified facts and profiles, not in a column, so they are gathered per country.
+        statement = select(University).options(selectinload(University.programs), selectinload(University.profile), selectinload(University.register_facts))
+        if country:
+            statement = statement.where(func.lower(University.country) == country.casefold())
+        counts: dict[str, int] = {}
+        for university in self.session.execute(statement).scalars().unique():
+            city = (self._university_summary(university).get("city") or "").strip()
+            if city:
+                counts[city] = counts.get(city, 0) + 1
+        import unicodedata
+
+        def fold(text: str) -> str:  # "Łódź" and "Lodz" match the same typing
+            return unicodedata.normalize("NFKD", text.casefold().replace("ł", "l")).encode("ascii", "ignore").decode()
+
+        folded = fold(needle)
+        matches = [(city, count) for city, count in counts.items() if folded in fold(city)]
+        matches.sort(key=lambda item: (not fold(item[0]).startswith(folded), -item[1], item[0]))
+        return [{"value": city, "count": count} for city, count in matches[:limit]]
 
     def university_details(self, university_id: str, refresh: bool = False) -> dict[str, Any]:
         try:
@@ -217,10 +350,11 @@ class WorkspaceService:
             .where(University.id == database_id)
         ).scalar_one_or_none()
         if university is None:
-            raise AppError("Університет не знайдено", status_code=404)
+            raise AppError("University not found", status_code=404)
         profile = UniversityProfileService(self.session).get(university, refresh=refresh)
         return {
             **self._university_summary(university),
+            "verified_facts": facts_for(university),
             "programmes": [
                 {
                     "id": programme.id,
@@ -254,7 +388,7 @@ class WorkspaceService:
     def update_roadmap_task(self, user: User, roadmap_id: int, task_id: str, completed: bool) -> dict[str, Any]:
         roadmap = self.session.execute(select(UserRoadmap).where(UserRoadmap.id == roadmap_id, UserRoadmap.user_id == user.id)).scalar_one_or_none()
         if roadmap is None:
-            raise AppError("Roadmap не знайдено", status_code=404)
+            raise AppError("Roadmap not found", status_code=404)
         data = deepcopy(roadmap.roadmap_data)
         normalized = normalize_roadmap(data, roadmap.target_job)
         found = False
@@ -264,7 +398,7 @@ class WorkspaceService:
                     task["completed"] = completed
                     found = True
         if not found:
-            raise AppError("Завдання roadmap не знайдено", status_code=404)
+            raise AppError("Roadmap task not found", status_code=404)
         data["normalized"] = normalized
         roadmap.roadmap_data = data
         self.session.commit()

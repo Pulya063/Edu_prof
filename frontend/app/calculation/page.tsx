@@ -5,7 +5,7 @@ import TrialCalculator from "../components/TrialCalculator";
 
 export const metadata: Metadata = {
   title: "How the Education ROI and Payback Calculation Works",
-  description: "How Fence calculates education cost, opportunity cost, payback and ROI: deterministic formulas, stored inputs and labelled sources.",
+  description: "How Dream Study calculates education cost, opportunity cost, payback and ROI: deterministic formulas, stored inputs and labelled sources.",
   alternates: { canonical: "/calculation" },
 };
 
@@ -27,7 +27,7 @@ const steps = [
   },
   {
     title: "Return",
-    body: "Each year Fence adds the difference between the target salary and the baseline salary. Payback is the month this running total covers the investment. ROI compares the total gain over the horizon with the investment.",
+    body: "Each year Dream Study adds the difference between the target salary and the baseline salary. Payback is the month this running total covers the investment. ROI compares the total gain over the horizon with the investment.",
     formula: "ROI = (cumulative gain − investment) ÷ investment",
   },
 ];
@@ -42,8 +42,8 @@ const guarantees = [
 export default function CalculationPage() {
   return (
     <SitePage
-      kicker="Fence / calculation"
-      title={<>How Fence turns a study plan into <span className="site-mark">a number.</span></>}
+      kicker="Dream Study / calculation"
+      title={<>How Dream Study turns a study plan into <span className="site-mark">a number.</span></>}
       lead="Four steps, the same for every scenario: what the education costs, what you give up while studying, what you are likely to earn after, and when it pays back. Try it below."
       art={<SiteHeroArt items={[["Direct cost", "tuition × years"], ["Given up", "salary while studying"], ["Payback", "month by month"]]} />}
     >
@@ -80,7 +80,7 @@ export default function CalculationPage() {
 
       <section className="site-section" aria-labelledby="limits-title">
         <h2 id="limits-title" className="site-section-title">What it is not</h2>
-        <p className="site-prose">A Fence result is a planning estimate built from the data and assumptions you can see. It is not a promise of a salary or a job, and it is not financial advice. Where Fence has no verified record for your university or role, it asks you for the figure instead of guessing.</p>
+        <p className="site-prose">A Dream Study result is a planning estimate built from the data and assumptions you can see. It is not a promise of a salary or a job, and it is not financial advice. Where Dream Study has no verified record for your university or role, it asks you for the figure instead of guessing.</p>
       </section>
 
       <section className="site-cta" aria-labelledby="cta-title">

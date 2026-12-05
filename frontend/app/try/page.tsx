@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 export default function TryPage() {
   return (
     <SitePage
-      kicker="Fence / trial calculation"
+      kicker="Dream Study / trial calculation"
       title={<>When does your degree <span className="site-mark">pay you back?</span></>}
-      lead="No account needed. Pick a country and a career, set tuition and study length, and Fence runs the same calculation as in the workspace on real salary data."
+      lead="No account needed. Pick a country and a career, set tuition and study length, and Dream Study runs the same calculation as in the workspace on real salary data."
     >
       <section className="site-section site-section--play" aria-label="Trial calculation">
         <TrialCalculator />

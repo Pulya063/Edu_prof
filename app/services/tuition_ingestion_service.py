@@ -69,7 +69,7 @@ class CollegeScorecardTuitionProvider:
     @staticmethod
     def _institution_type(value: Any) -> str:
         # College Scorecard ownership: 1 public, 2 private nonprofit,
-        # 3 private for-profit. Fence only needs the public/private split here.
+        # 3 private for-profit. Dream Study only needs the public/private split here.
         try:
             ownership = int(value)
         except (TypeError, ValueError):

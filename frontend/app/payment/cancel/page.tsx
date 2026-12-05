@@ -21,7 +21,7 @@ export default function PaymentCancelPage() {
       <div className="payment-art" aria-hidden="true"><span /><span /><i /></div>
       <header className="payment-header">
         <Link href="/pricing" className="payment-back"><ArrowLeft size={16} aria-hidden="true" /> Back to plans</Link>
-        <span className="payment-brand"><b>F</b> Fence <small>checkout</small></span>
+        <span className="payment-brand"><b>DS</b> Dream Study <small>checkout</small></span>
       </header>
       <section className="payment-shell" aria-labelledby="payment-title">
         <div className="payment-copy">

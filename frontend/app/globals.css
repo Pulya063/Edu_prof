@@ -287,3 +287,11 @@ h1,h2,h3,p { margin-top:0; }.hero-copy h1 { max-width:620px; margin-bottom:70px;
 }
 [data-indicator="on"] > .nav-indicator { opacity:1; }
 @media (prefers-reduced-motion:reduce) { .nav-indicator { transition:none; } }
+
+/* Password field with a show/hide button (login, register, reset, settings). */
+.password-input { position:relative; display:block; width:100%; }
+.password-input > input { width:100%; padding-right:48px !important; }
+.password-toggle { position:absolute; top:50%; right:6px; display:grid; place-items:center; width:38px; height:38px; padding:0; border:0; border-radius:9px; background:transparent; color:#586b88; cursor:pointer; transform:translateY(-50%); }
+.password-toggle:hover { color:#171819; background:rgba(23,24,25,.06); }
+.password-toggle:focus-visible { outline:3px solid #d7c7ff; outline-offset:0; }
+.password-toggle:disabled { cursor:default; opacity:.5; }

@@ -9,6 +9,7 @@ import { readApiError } from "@/lib/api/client";
 import "../styles/auth.css";
 
 import AuthBrandArt from "../components/AuthBrandArt";
+import PasswordInput from "@/components/auth/PasswordInput";
 type RegisterField = "email" | "password" | "confirm";
 type RegisterErrors = Partial<Record<RegisterField, string>>;
 
@@ -80,11 +81,12 @@ export default function RegisterPage() {
   return (
     <div className="auth-shell">
       {/* Left brand panel */}
-      <div className="auth-brand-panel" aria-hidden="true">
-        <Link href="/workspace/overview" className="auth-brand-logo">
-          <span>F</span>
+      {/* Not aria-hidden: it holds the focusable home link. The artwork hides itself. */}
+      <div className="auth-brand-panel">
+        <Link href="/" className="auth-brand-logo" aria-label="Dream Study home">
+          <span>DS</span>
           <div>
-            <b>Fence</b>
+            <b>Dream Study</b>
             <small>Education decisions</small>
           </div>
         </Link>
@@ -139,11 +141,10 @@ export default function RegisterPage() {
 
           <div className="auth-field">
             <label htmlFor="reg-password">Password</label>
-            <input
+            <PasswordInput
               id="reg-password"
               aria-invalid={Boolean(fieldErrors.password)}
               aria-describedby={fieldErrors.password ? "reg-password-error" : undefined}
-              type="password"
               autoComplete="new-password"
               placeholder="At least 8 characters"
               required
@@ -159,11 +160,10 @@ export default function RegisterPage() {
 
           <div className="auth-field">
             <label htmlFor="reg-confirm">Confirm password</label>
-            <input
+            <PasswordInput
               id="reg-confirm"
               aria-invalid={Boolean(fieldErrors.confirm)}
               aria-describedby={fieldErrors.confirm ? "reg-confirm-error" : undefined}
-              type="password"
               autoComplete="new-password"
               placeholder="Repeat your password"
               required

@@ -111,7 +111,7 @@ export async function readApiError(response: Response, fallback: string): Promis
 }
 
 export async function apiRequest<T>(url: string, init: ApiRequestInit = {}): Promise<T> {
-  const { authenticated = false, fallbackMessage = "Fence could not complete this request.", ...requestInit } = init;
+  const { authenticated = false, fallbackMessage = "Dream Study could not complete this request.", ...requestInit } = init;
   const method = (requestInit.method || "GET").toUpperCase();
   const headers = new Headers(requestInit.headers);
   headers.set("Accept", "application/json");

@@ -45,7 +45,7 @@ export default function AvatarDropdown() {
       router.replace("/login");
       router.refresh();
     } catch (error) {
-      setLogoutError(error instanceof Error ? error.message : "Fence could not sign you out.");
+      setLogoutError(error instanceof Error ? error.message : "Dream Study could not sign you out.");
     } finally {
       setBusy(false);
     }

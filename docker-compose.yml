@@ -58,6 +58,8 @@ services:
 
   redis:
     image: redis:7-alpine
+    # Append-only file: sessions (refresh tokens) survive a killed container or a Docker restart.
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
     healthcheck:
@@ -84,6 +86,21 @@ services:
         condition: service_healthy
     # The default is one child per CPU; recycling returns memory that pandas tasks leave behind.
     command: celery -A app.core.celery_app worker --loglevel=info --concurrency=2 --max-tasks-per-child=50
+
+  # Starts the scheduled jobs (monthly university register refresh, weekly tuition refresh).
+  celery_beat:
+    build: .
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://${DATABASE_USER}:${DATABASE_PASSWORD}@db:5432/education_roi
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: celery -A app.core.celery_app beat --loglevel=info --schedule /tmp/celerybeat-schedule
 
 volumes:
   postgres_data:

@@ -39,7 +39,7 @@ WIKIDATA_API = "https://www.wikidata.org/w/api.php"
 WIKIPEDIA_SUMMARY = "https://{lang}.wikipedia.org/api/rest_v1/page/summary/{title}"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 COMMONS_FILE = "https://commons.wikimedia.org/wiki/Special:FilePath/{name}?width={width}"
-# Wikidata items for the countries whose catalogues Fence imports.
+# Wikidata items for the countries whose catalogues Dream Study imports.
 COUNTRY_ITEMS = {"poland": "Q36", "ukraine": "Q212"}
 LANGUAGES = {"poland": "pl", "ukraine": "uk"}
 

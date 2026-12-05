@@ -16,7 +16,7 @@ export function getCurrentUser(force = false): Promise<AuthenticatedUser> {
   if (!force && sessionRequest) return sessionRequest;
 
   sessionRequest = apiRequest<AuthenticatedUser>("/api/auth/me", {
-    fallbackMessage: "Fence could not verify your session.",
+    fallbackMessage: "Dream Study could not verify your session.",
   }).then((user) => {
     cachedUser = user;
     return user;
@@ -29,7 +29,7 @@ export function getCurrentUser(force = false): Promise<AuthenticatedUser> {
 export async function logoutCurrentUser(): Promise<{ message: string }> {
   const response = await apiRequest<{ message: string }>("/api/auth/logout", {
     method: "POST",
-    fallbackMessage: "Fence could not sign you out.",
+    fallbackMessage: "Dream Study could not sign you out.",
   });
   clearSessionCache();
   return response;

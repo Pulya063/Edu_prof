@@ -1,6 +1,10 @@
+import logging
+
 from flask import Blueprint, Response, jsonify, request
+from pydantic import ValidationError
 
 from app.core.database import db
+from app.core.exceptions import AppError
 from app.core.dependencies import get_current_user
 from app.models import User
 from app.schemas import (
@@ -19,6 +23,7 @@ from app.services.simulation_service import SimulationService
 from app.services.simulation_projection_service import SimulationProjectionService
 
 blueprint = Blueprint("simulations", __name__)
+logger = logging.getLogger(__name__)
 
 RECENT_CALCULATIONS_LIMIT = 5
 
@@ -77,6 +82,42 @@ def create_simulation(user: User) -> tuple[Response, int]:
     scenario = SimulationService(db.session).create(user.id, payload)
     response = SimulationScenarioResponse.model_validate(scenario)
     return jsonify(response.model_dump(mode="json")), 201
+
+
+@blueprint.post("/calculate")
+@get_current_user
+def calculate_simulation(user: User) -> tuple[Response, int]:
+    """Create a scenario with its first forecast; if the forecast fails, no scenario is left behind."""
+    body = request.get_json(silent=True) or {}
+    # Validated separately so field errors keep the same paths as the two single-step endpoints.
+    scenario_payload = SimulationCreateRequest.model_validate(body.get("scenario") or {})
+    projection_payload = SimulationProjectionRequest.model_validate(body.get("projection") or {})
+    scenarios = SimulationService(db.session)
+    scenario = scenarios.create(user.id, scenario_payload)
+    scenario_id = scenario.id
+    try:
+        SimulationProjectionService(db.session).create(user.id, scenario_id, scenario.current_revision_number, projection_payload)
+    except ValidationError as error:
+        # The request itself was valid (checked above): this is data the server built, so a server fault,
+        # not something the person should fix in the form.
+        db.session.rollback()
+        scenarios.discard(user.id, scenario_id)
+        logger.exception("Forecast inputs built on the server failed validation")
+        raise AppError("Dream Study could not build this forecast because of a server error. Please try again later.", status_code=500) from error
+    except Exception:
+        db.session.rollback()
+        scenarios.discard(user.id, scenario_id)
+        raise
+    response = SimulationScenarioResponse.model_validate(scenarios.get(user.id, scenario_id))
+    return jsonify(response.model_dump(mode="json")), 201
+
+
+@blueprint.delete("/<int:scenario_id>")
+@get_current_user
+def delete_simulation(scenario_id: int, user: User) -> tuple[Response, int]:
+    """Delete one of the user's saved calculations with its forecasts; frees a plan slot."""
+    SimulationService(db.session).discard(user.id, scenario_id)
+    return jsonify({"deleted": scenario_id}), 200
 
 
 @blueprint.get("")
@@ -213,3 +254,17 @@ def review_simulation_projection(
     response = SimulationProjectionResponse.model_validate(projection)
     queued = projection.ai_review is not None and projection.ai_review.status == "pending"
     return jsonify(response.model_dump(mode="json")), 202 if queued else 200
+
+
+@blueprint.post("/<int:scenario_id>/revisions/<int:revision_number>/projections/<int:projection_id>/recalculate")
+@get_current_user
+def recalculate_simulation_projection(scenario_id: int, revision_number: int, projection_id: int, user: User) -> Response | tuple[Response, int]:
+    """Switch or edit cost lines: returns what would change, or stores it when save is true."""
+    from app.schemas import ProjectionPreviewResponse, ProjectionRecalculateRequest
+
+    payload = ProjectionRecalculateRequest.model_validate(request.get_json(silent=True) or {})
+    result = SimulationProjectionService(db.session).recalculate(user.id, scenario_id, revision_number, projection_id, payload.cost_items, payload.save)
+    if payload.save:
+        projection, created = result
+        return jsonify(SimulationProjectionResponse.model_validate(projection).model_dump(mode="json")), 201 if created else 200
+    return jsonify(ProjectionPreviewResponse.model_validate(result).model_dump(mode="json"))

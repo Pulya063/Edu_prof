@@ -70,18 +70,34 @@ export function updatePointerUnderline(event: ReactPointerEvent<HTMLElement>) {
   target.style.setProperty("--pointer-x", `${event.clientX - bounds.left}px`);
 }
 
-/** What reveals on the landing, by motion type. Earlier groups win when elements nest. */
+/** What reveals on the landing, by motion type. Earlier groups win when elements nest.
+ *  The testimonials stage reveals as a whole: the reveal's `translate !important` on each card would
+ *  pin the cards and stop the active-story offsets from moving them when the arrows are pressed. */
 const REVEAL_GROUPS: ReadonlyArray<readonly [string, string]> = [
   // The line (not its clipped inner span) is observed: clip-path hides the shifted span from IntersectionObserver.
   ["line", ".headline-line"],
-  ["card", ".macbook-device, .iphone-device, .bento-card, .info-card, .calculator-device-frame, .university-card, .factor-card, .salary-core, .roadmap-card, .scholarship-card, .testimonial-card, .decision-route, .footer-ready-card"],
-  ["up", ".eyebrow, .feature-label, .section-index, .scholarship-crest, .hero-actions > a, .feature-description, .testimonials-description, .final-head > p, .comparison-method, .lime-button, .dark-pill-button, .forecast-cta, .testimonials-cta, .factor-proof > b, .roadmap-metrics > b, .carousel-controls, .testimonials-controls, .footer-wordmark, .footer-brand > p, .footer-column, .footer-legal"],
+  ["card", ".macbook-device, .iphone-device, .bento-card, .info-card, .calculator-device-frame, .live-calc-card, .university-card, .factor-card, .salary-core, .live-medians, .roadmap-target, .roadmap-card, .scholarship-card, .grant-live, .testimonials-stage, .testimonials-live, .final-map, .final-numbers, .decision-route, .final-payback, .final-deterministic, .footer-ready-card"],
+  ["up", ".eyebrow, .feature-label, .section-index, .scholarship-crest, .hero-actions > a, .feature-description, .testimonials-description, .final-head > p, .comparison-method, .lime-button, .dark-pill-button, .forecast-cta, .testimonials-cta, .factor-proof > b, .roadmap-metrics > b, .roadmap-node, .carousel-controls, .testimonials-controls, .footer-wordmark, .footer-brand > p, .footer-column, .footer-sources, .footer-legal"],
 ];
+
+/** When a reveal starts, relative to the viewport. Bottom margins: the section index and the comparison note
+ *  sit at the very bottom of their blocks, so they reveal as soon as they are on screen; the decision routes
+ *  wait until they are well inside it. Everything else uses the default band. */
+const REVEAL_TIMING: ReadonlyArray<readonly [string, string]> = [
+  ["early", ".section-index, .comparison-method"],
+  ["late", ".decision-route"],
+];
+const REVEAL_ROOT_MARGINS: Record<string, string> = { early: "0px 0px 0px 0px", default: "-4% 0px -10% 0px", late: "-4% 0px -24% 0px" };
+
+function revealTiming(element: HTMLElement) {
+  return REVEAL_TIMING.find(([, selector]) => element.matches(selector))?.[0] ?? "default";
+}
 
 function markRevealTargets(page: HTMLElement) {
   const marked: HTMLElement[] = [];
   REVEAL_GROUPS.forEach(([kind, selector]) => {
     page.querySelectorAll<HTMLElement>(selector).forEach((element) => {
+      if (element.dataset.reveal) return;
       // One reveal per visual unit: skip anything inside, or wrapping, an element already marked.
       if (element.parentElement?.closest("[data-reveal]") || element.querySelector("[data-reveal]")) return;
       element.dataset.reveal = kind;
@@ -224,25 +240,41 @@ export function useLandingMotion({ pageRef, navigationTargets, onThemeChange, on
     update(true);
     page.dataset.reducedMotion = String(reducedMotion);
 
-    const revealTargets = reducedMotion ? [] : markRevealTargets(page);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entering = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left);
-        entering.forEach((entry, index) => {
-          const target = entry.target as HTMLElement;
-          target.style.setProperty("--reveal-delay", `${Math.min(index, 6) * 70}ms`);
-          target.classList.add("is-in");
-        });
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) return;
-          const target = entry.target as HTMLElement;
-          target.style.setProperty("--reveal-delay", "0ms");
-          target.classList.remove("is-in");
-        });
-      },
-      { threshold: 0, rootMargin: "-4% 0px -10% 0px" },
-    );
-    revealTargets.forEach((target) => observer.observe(target));
+    const onReveal = (entries: IntersectionObserverEntry[]) => {
+      const entering = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left);
+      entering.forEach((entry, index) => {
+        const target = entry.target as HTMLElement;
+        target.style.setProperty("--reveal-delay", `${Math.min(index, 6) * 70}ms`);
+        // An attribute, not a class: React rewrites className on re-render and would erase a class set here.
+        target.dataset.in = "true";
+      });
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) return;
+        const target = entry.target as HTMLElement;
+        target.style.setProperty("--reveal-delay", "0ms");
+        // Hide towards the edge it left by. Shifting an element that left at the top downwards would
+        // push it back into the viewport, re-trigger the reveal and make it blink at the page end.
+        const rootTop = entry.rootBounds?.top ?? 0;
+        if (entry.boundingClientRect.top < rootTop) target.dataset.revealFrom = "above";
+        else delete target.dataset.revealFrom;
+        delete target.dataset.in;
+      });
+    };
+    const observers = new Map(Object.entries(REVEAL_ROOT_MARGINS).map(([timing, rootMargin]) => [timing, new IntersectionObserver(onReveal, { threshold: 0, rootMargin })]));
+    const observeReveals = () => {
+      if (reducedMotion) return;
+      markRevealTargets(page);
+      // Re-observing is a no-op, and this also picks up elements marked before a reduced-motion change.
+      page.querySelectorAll<HTMLElement>("[data-reveal]").forEach((target) => observers.get(revealTiming(target))?.observe(target));
+    };
+    observeReveals();
+    // Blocks that depend on live data (calculator card, university cards, market medians, grant and proof
+    // panels) render after the first effect; mark and observe them as soon as they appear.
+    let mutationFrame = 0;
+    const mutationObserver = new MutationObserver(() => {
+      if (!mutationFrame) mutationFrame = requestAnimationFrame(() => { mutationFrame = 0; observeReveals(); });
+    });
+    mutationObserver.observe(page, { childList: true, subtree: true });
 
     page.classList.add("js-ready");
 
@@ -265,7 +297,9 @@ export function useLandingMotion({ pageRef, navigationTargets, onThemeChange, on
       window.removeEventListener("pageshow", scheduleUpdate);
       window.visualViewport?.removeEventListener("resize", scheduleUpdate);
       resizeObserver.disconnect();
-      observer.disconnect();
+      mutationObserver.disconnect();
+      if (mutationFrame) cancelAnimationFrame(mutationFrame);
+      observers.forEach((item) => item.disconnect());
       window.clearTimeout(restoreTimeout);
       if (frame) cancelAnimationFrame(frame);
       cancelAnimationFrame(restoreFrame);

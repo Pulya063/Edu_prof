@@ -36,14 +36,14 @@ const products = [
   },
 ] as const;
 
-/** "What Fence does": tabs that swap a colour-blocked panel with a tiny working preview. */
+/** "What Dream Study does": tabs that swap a colour-blocked panel with a tiny working preview. */
 export function ProductTabs() {
   const [active, setActive] = useState(0);
   const [done, setDone] = useState<boolean[]>([true, true, false, false]);
   const product = products[active];
   return (
     <div className="product-tabs">
-      <div className="product-tab-list" role="tablist" aria-label="Fence features">
+      <div className="product-tab-list" role="tablist" aria-label="Dream Study features">
         {products.map((item, index) => (
           <button key={item.key} type="button" role="tab" id={`tab-${item.key}`} aria-controls={`panel-${item.key}`} aria-selected={active === index}
             className={`product-tab product-tab--${item.tone}`} onClick={() => setActive(index)}>
@@ -81,8 +81,8 @@ export function ProductTabs() {
 const topics = [
   { key: "account", tone: "lime", title: "Account and sign-in", body: "Problems signing in, with Google sign-in, or with your saved scenarios.", include: ["The email you signed up with", "What you clicked and what happened", "A screenshot, if you have one"] },
   { key: "billing", tone: "violet", title: "Billing", body: "Payments run through Stripe. Never send card details.", include: ["The email you paid with", "Plan and date of payment", "What you expected to happen"] },
-  { key: "data", tone: "paper", title: "Data corrections", body: "A tuition or salary figure looks wrong? Help us fix it for everyone.", include: ["University or role", "The figure Fence shows", "A link to the official source"] },
-  { key: "teams", tone: "ink", title: "Schools and advisors", body: "Using Fence with a group of students, or interested in the Teams plan.", include: ["School or organisation", "Roughly how many students", "What you want them to decide"] },
+  { key: "data", tone: "paper", title: "Data corrections", body: "A tuition or salary figure looks wrong? Help us fix it for everyone.", include: ["University or role", "The figure Dream Study shows", "A link to the official source"] },
+  { key: "teams", tone: "ink", title: "Schools and advisors", body: "Using Dream Study with a group of students, or interested in the Teams plan.", include: ["School or organisation", "Roughly how many students", "What you want them to decide"] },
 ] as const;
 
 /** Topic picker: choosing a topic shows what to include and prefills the email subject. */
@@ -101,7 +101,7 @@ export function ContactTopics({ email }: { email?: string }) {
         <p>{topic.body}</p>
         <ul>{topic.include.map((line) => <li key={line}>{line}</li>)}</ul>
         {email ? (
-          <a className="site-button site-button--lime" href={`mailto:${email}?subject=${encodeURIComponent(`[Fence] ${topic.title}`)}`}>Write about this <span aria-hidden="true">→</span></a>
+          <a className="site-button site-button--lime" href={`mailto:${email}?subject=${encodeURIComponent(`[Dream Study] ${topic.title}`)}`}>Write about this <span aria-hidden="true">→</span></a>
         ) : (
           <p className="contact-card-note">The support email is not configured yet.</p>
         )}

@@ -130,7 +130,7 @@ export default function TrialCalculator() {
         {!result ? (
           <div className="tc-empty">
             <strong>Your result appears here.</strong>
-            <p>Fence takes the median starting salary for the career in {country || "your country"}, the pay you would earn without the degree and inflation, then works out the month the degree pays for itself.</p>
+            <p>Dream Study takes the median starting salary for the career in {country || "your country"}, the pay you would earn without the degree and inflation, then works out the month the degree pays for itself.</p>
           </div>
         ) : (
           <>

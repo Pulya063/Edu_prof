@@ -17,9 +17,9 @@ export const PLANS: Plan[] = [
 ];
 
 export const PRICING_FAQ: ReadonlyArray<readonly [string, string]> = [
-  ["How does payment work?", "Payment happens on Stripe's hosted checkout. Fence never sees your card details, and your plan activates as soon as Stripe confirms the payment."],
+  ["How does payment work?", "Payment happens on Stripe's hosted checkout. Dream Study never sees your card details, and your plan activates as soon as Stripe confirms the payment."],
   ["What is the difference between monthly and yearly billing?", "Yearly billing costs about 20% less per month and is charged once a year. Monthly billing is charged every month."],
-  ["Where do the salary and tuition numbers come from?", "From stored market snapshots and official sources, each labelled with where it came from. When Fence has no verified figure, it asks for yours instead of guessing."],
-  ["Is a Fence result financial advice?", "No. It is a planning estimate built from data and assumptions you can see. It is not a promise of a salary or a job."],
-  ["Can a school or advisor use Fence?", "Yes. The Teams plan is built for schools, advisors and education teams. Write to us from the contact page to set it up."],
+  ["Where do the salary and tuition numbers come from?", "From stored market snapshots and official sources, each labelled with where it came from. When Dream Study has no verified figure, it asks for yours instead of guessing."],
+  ["Is a Dream Study result financial advice?", "No. It is a planning estimate built from data and assumptions you can see. It is not a promise of a salary or a job."],
+  ["Can a school or advisor use Dream Study?", "Yes. The Teams plan is built for schools, advisors and education teams. Write to us from the contact page to set it up."],
 ];

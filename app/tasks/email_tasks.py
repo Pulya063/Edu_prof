@@ -58,11 +58,11 @@ def send_verification_email(self, email: str, code: str):
     
     msg = EmailMessage()
     msg.set_content(
-        "Ви запросили зміну пароля Fence.\n\n"
+        "Ви запросили зміну пароля Dream Study.\n\n"
         f"Відкрийте захищене посилання протягом 15 хвилин:\n{reset_link}\n\n"
         "Посилання одноразове. Якщо ви не робили цей запит, проігноруйте лист."
     )
-    msg['Subject'] = 'Скидання пароля Fence'
+    msg['Subject'] = 'Скидання пароля Dream Study'
     msg['From'] = sender
     msg['To'] = email
 

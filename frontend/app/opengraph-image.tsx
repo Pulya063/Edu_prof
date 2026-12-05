@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Fence — know when your degree pays you back";
+export const alt = "Dream Study — know when your degree pays you back";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const runtime = "edge";
@@ -18,8 +18,8 @@ export default function OpengraphImage() {
       <div style={{ display: "flex", width: "100%", height: "100%", padding: 64, background: "#f7f7f3", color: "#171819", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 640 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 56, height: 56, borderRadius: 12, background: "#b7ff2a", fontSize: 30, fontWeight: 800 }}>F</div>
-            <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: -1 }}>Fence</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 56, height: 56, borderRadius: 12, background: "#b7ff2a", fontSize: 24, fontWeight: 800, letterSpacing: -1 }}>DS</div>
+            <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: -1 }}>Dream Study</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", fontSize: 84, fontWeight: 800, lineHeight: 0.95, letterSpacing: -4 }}>
             <div>Know when your</div>

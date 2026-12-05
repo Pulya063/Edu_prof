@@ -15,8 +15,8 @@ const dmSans = DM_Sans({ subsets: ["latin", "latin-ext"], weight: ["400", "500",
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Fence — Education ROI Calculator for Poland & Ukraine",
-    template: "%s | Fence",
+    default: "Dream Study — Education ROI Calculator for Poland & Ukraine",
+    template: "%s | Dream Study",
   },
   description: "Compare education costs, salary assumptions, payback periods, career paths, scholarships, and skills gaps before choosing your next move.",
   keywords: [
@@ -27,13 +27,13 @@ export const metadata: Metadata = {
     "career roadmap",
     "scholarship matching",
   ],
-  applicationName: "Fence",
+  applicationName: "Dream Study",
   category: "education",
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
-    siteName: "Fence",
-    title: "Fence — Compare Education Cost, Career Outcomes, and ROI",
+    siteName: "Dream Study",
+    title: "Dream Study — Compare Education Cost, Career Outcomes, and ROI",
     description: "Model education costs and career outcomes in one connected decision view.",
     url: "/",
     locale: "en_US",
@@ -41,7 +41,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Fence — Education ROI and Career Decisions",
+    title: "Dream Study — Education ROI and Career Decisions",
     description: "Compare the cost, career outcome, and next steps behind an education path.",
   },
 };

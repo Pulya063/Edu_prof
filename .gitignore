@@ -26,3 +26,4 @@ logs/
 *.db
 *.sqlite3
 presentation-screens/
+reports/

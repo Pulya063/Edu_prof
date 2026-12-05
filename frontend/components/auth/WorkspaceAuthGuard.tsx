@@ -49,7 +49,7 @@ export default function WorkspaceAuthGuard({ children }: { children: React.React
         return;
       }
       setUser(null);
-      setMessage(error instanceof Error ? error.message : "Fence could not verify your session.");
+      setMessage(error instanceof Error ? error.message : "Dream Study could not verify your session.");
       setState("error");
     }
   }, [goToLogin]);
@@ -69,7 +69,7 @@ export default function WorkspaceAuthGuard({ children }: { children: React.React
           goToLogin();
           return;
         }
-        setMessage(error instanceof Error ? error.message : "Fence could not verify your session.");
+        setMessage(error instanceof Error ? error.message : "Dream Study could not verify your session.");
         setState("error");
       });
     return () => { active = false; };

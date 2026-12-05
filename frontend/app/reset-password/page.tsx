@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useState } from "react";
 import "../styles/auth.css";
 
 import AuthBrandArt from "../components/AuthBrandArt";
+import PasswordInput from "@/components/auth/PasswordInput";
 type ApiError = { detail?: string | Array<{ msg?: string }> };
 type Step = "request" | "sent" | "reset" | "complete";
 
@@ -20,7 +21,7 @@ async function responseMessage(response: Response) {
   if (response.status === 400) return "This reset link is invalid or has expired. Request a new one.";
   if (response.status === 429) return "Too many attempts. Please wait before trying again.";
   if (response.status === 503) return "Password recovery is temporarily unavailable. Try again shortly.";
-  return "Fence could not complete this request. Please try again.";
+  return "Dream Study could not complete this request. Please try again.";
 }
 
 function passwordIssue(value: string) {
@@ -120,7 +121,7 @@ export default function ResetPasswordPage() {
     <div className="auth-shell">
       <div className="auth-brand-panel" aria-hidden="true">
         <Link href="/" className="auth-brand-logo">
-          <span>F</span><div><b>Fence</b><small>Education decisions</small></div>
+          <span>DS</span><div><b>Dream Study</b><small>Education decisions</small></div>
         </Link>
         <div className="auth-brand-body">
           <p>Secure account recovery</p>
@@ -140,7 +141,7 @@ export default function ResetPasswordPage() {
         {step === "request" && (
           <form className="auth-form" onSubmit={requestReset} noValidate>
             {message && <div className="auth-feedback" role="alert">{message}</div>}
-            <p className="auth-form-copy">Enter the email connected to your Fence account. We will send a link valid for 15 minutes.</p>
+            <p className="auth-form-copy">Enter the email connected to your Dream Study account. We will send a link valid for 15 minutes.</p>
             <div className="auth-field">
               <label htmlFor="reset-email">Email</label>
               <input id="reset-email" type="email" autoComplete="email" placeholder="you@example.com" required value={email} onChange={(event) => setEmail(event.target.value)} disabled={busy} />
@@ -152,7 +153,7 @@ export default function ResetPasswordPage() {
         {step === "sent" && (
           <div className="auth-form auth-result" aria-live="polite">
             <div className="auth-feedback is-success">If an active account exists for that email, a secure reset link has been prepared.</div>
-            <p className="auth-form-copy">Check your inbox and spam folder. For privacy, Fence never confirms whether an email is registered.</p>
+            <p className="auth-form-copy">Check your inbox and spam folder. For privacy, Dream Study never confirms whether an email is registered.</p>
             <button className="auth-secondary-action" type="button" onClick={() => setStep("reset")}>I already have a reset token</button>
           </div>
         )}
@@ -166,12 +167,12 @@ export default function ResetPasswordPage() {
             </div>
             <div className="auth-field">
               <label htmlFor="new-password">New password</label>
-              <input id="new-password" type="password" autoComplete="new-password" placeholder="At least 8 characters" required value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} />
+              <PasswordInput id="new-password" autoComplete="new-password" placeholder="At least 8 characters" required value={password} onChange={(event) => setPassword(event.target.value)} disabled={busy} />
               <span className="auth-field-hint">Minimum 8 characters · uppercase · lowercase · digit</span>
             </div>
             <div className="auth-field">
               <label htmlFor="confirm-new-password">Confirm new password</label>
-              <input id="confirm-new-password" type="password" autoComplete="new-password" placeholder="Repeat your new password" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} disabled={busy} />
+              <PasswordInput id="confirm-new-password" autoComplete="new-password" placeholder="Repeat your new password" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} disabled={busy} />
             </div>
             <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Updating password…" : "Update password"}<span aria-hidden="true">→</span></button>
           </form>

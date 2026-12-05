@@ -13,7 +13,7 @@ const MIN_SKILLS = 3;
 export function buildGoalMilestones(workspace: WorkspaceState, calculations: RecentCalculationSummary[], includeRoadmap: boolean): GoalMilestone[] {
   const { profile, connections, saved_course_ids: savedCourses, roadmap } = workspace;
   const milestones: GoalMilestone[] = [
-    { id: "account", label: "Create your Fence account", done: true, href: "/workspace/profile" },
+    { id: "account", label: "Create your Dream Study account", done: true, href: "/workspace/profile" },
     { id: "profile", label: "Add field of study and country to your profile", done: Boolean(profile.field_of_study.trim() && profile.country.trim()), href: "/workspace/profile" },
     { id: "skills", label: `List at least ${MIN_SKILLS} current skills`, done: profile.skills.length >= MIN_SKILLS, href: "/workspace/profile" },
     { id: "target", label: "Set a career target", done: Boolean(profile.career_target?.trim() || roadmap?.target_job), href: "/workspace/profile" },

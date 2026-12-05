@@ -1,4 +1,4 @@
-﻿"""Tests for refresh token flow: login, refresh, revocation, logout.
+"""Tests for refresh token flow: login, refresh, revocation, logout.
 
 All Redis interactions are mocked via unittest.mock to avoid a real Redis connection.
 """
@@ -162,7 +162,8 @@ def test_me_after_silent_refresh(client):
     assert data["email"] == _REG_PAYLOAD["email"]
 
 
-def test_silent_refresh_storage_outage_returns_unauthorized_and_clears_cookies(client):
+def test_silent_refresh_storage_outage_returns_unauthorized_but_keeps_the_session(client):
+    """Redis being down is not the user's fault: the request fails, but the cookies stay for when it is back."""
     client.post("/api/auth/register", json=_REG_PAYLOAD)
     client.delete_cookie("access_token")
 
@@ -172,6 +173,26 @@ def test_silent_refresh_storage_outage_returns_unauthorized_and_clears_cookies(c
         response = client.get("/api/simulations/overview")
 
     assert response.status_code == 401
-    assert client.get_cookie("access_token") is None
-    assert client.get_cookie("refresh_token") is None
-    assert client.get_cookie("csrf_token") is None
+    assert client.get_cookie("refresh_token") is not None
+
+
+def test_parallel_requests_after_expiry_do_not_sign_the_user_out(client, redis_store):
+    """Two calls leave with the same expired session: the first rotates the refresh token, the second still works."""
+    client.post("/api/auth/register", json=_REG_PAYLOAD)
+    client.delete_cookie("access_token")
+    old_refresh = client.get_cookie("refresh_token").value
+
+    first = client.get("/api/auth/me")
+    assert first.status_code == 200
+    assert client.get_cookie("refresh_token").value != old_refresh
+
+    # The second request was sent before the first one's new cookies arrived.
+    client.delete_cookie("access_token")
+    client.set_cookie("refresh_token", old_refresh)
+    second = client.get("/api/auth/me")
+    assert second.status_code == 200
+    assert "refresh_token=;" not in " ".join(second.headers.getlist("Set-Cookie"))
+
+    # Outside the grace window the old token is dead.
+    redis_store.pop(f"refresh_rotated:{old_refresh}")
+    assert client.get("/api/auth/me").status_code == 401

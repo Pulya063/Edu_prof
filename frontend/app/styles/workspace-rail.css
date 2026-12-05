@@ -1,0 +1,89 @@
+/* The sidebar folds to icons: by hand, or while a split view is open (desktop only).
+   Nothing jumps while it folds: icons keep their column, labels and the wordmark fade and narrow
+   in step with the rail's width. */
+.workspace-rail-head { position:relative; display:flex; align-items:center; }
+.workspace-rail-toggle { display:none; }
+.workspace-help-icon { display:grid; place-items:center; width:26px; height:26px; border:1.5px solid currentColor; border-radius:50%; font-size:14px; font-weight:800; }
+
+@media (min-width:821px) {
+  .workspace-rail { overflow:visible; transition:width .28s cubic-bezier(.4,0,.2,1), padding .28s cubic-bezier(.4,0,.2,1); }
+
+  .workspace-brand { margin-left:6px; transition:margin .28s cubic-bezier(.4,0,.2,1); }
+  .workspace-brand b, .workspace-rail .workspace-nav-label, .workspace-rail-foot p, .ws-nav-group {
+    display:block; max-width:180px; overflow:hidden; white-space:nowrap;
+    transition:opacity .18s ease, max-width .28s cubic-bezier(.4,0,.2,1);
+  }
+  .workspace-rail nav > * { transition:padding .28s cubic-bezier(.4,0,.2,1), background .15s; }
+  .workspace-rail-foot .workspace-help-link { display:grid; grid-template-columns:32px minmax(0,1fr); align-items:center; gap:0; min-height:46px; padding:0 12px; border-radius:10px; transition:padding .28s cubic-bezier(.4,0,.2,1), background .15s; }
+  .workspace-rail-foot .workspace-help-link:hover { background:rgba(255,255,255,.055); }
+  .workspace-rail .workspace-nav-icon, .workspace-rail .workspace-help-icon { transition:margin .28s cubic-bezier(.4,0,.2,1); }
+  .workspace-rail-foot { padding:0; gap:28px; }
+
+  /* Round button on the rail's edge, level with the logo. */
+  .workspace-rail-toggle { position:absolute; z-index:5; top:50%; right:-26px; display:grid; place-items:center; width:28px; height:28px; padding:0; border:2px solid #171819; border-radius:50%; background:#b7ff2a; color:#171819; cursor:pointer; transform:translateY(-50%); box-shadow:0 2px 0 #171819; transition:transform .28s cubic-bezier(.4,0,.2,1), background .15s; }
+  .workspace-rail-toggle:hover { background:#c8ff5a; }
+  .workspace-rail-toggle:focus-visible { outline:3px solid #d7c7ff; outline-offset:2px; }
+  .workspace-rail-toggle svg { transition:transform .28s cubic-bezier(.4,0,.2,1); }
+
+  /* The page follows the rail: it takes the freed width when the rail folds and gives it back. */
+  .workspace-shell .workspace-main { margin-left:236px; transition:margin-left .28s cubic-bezier(.4,0,.2,1); }
+  .workspace-topbar { transition:left .28s cubic-bezier(.4,0,.2,1); }
+  html[data-ws-rail="collapsed"] .workspace-main { margin-left:80px; }
+  html[data-ws-rail="collapsed"] .workspace-topbar { left:76px; }
+  html[data-ws-rail="collapsed"] .workspace-rail { width:76px; padding-inline:12px; }
+  html[data-ws-rail="collapsed"] .workspace-brand { margin-left:6px; column-gap:0; }
+  html[data-ws-rail="collapsed"] .workspace-brand b,
+  html[data-ws-rail="collapsed"] .workspace-rail .workspace-nav-label,
+  html[data-ws-rail="collapsed"] .workspace-rail-foot p,
+  html[data-ws-rail="collapsed"] .ws-nav-group { max-width:0; opacity:0; }
+  html[data-ws-rail="collapsed"] .workspace-rail nav > * { padding-inline:10px; }
+  html[data-ws-rail="collapsed"] .workspace-rail-foot .workspace-help-link { padding-inline:10px; }
+  /* Centres the icon in its 32px column: 21px nav icons, 23px Help circle. */
+  html[data-ws-rail="collapsed"] .workspace-rail .workspace-nav-icon { margin-left:5.5px; }
+  html[data-ws-rail="collapsed"] .workspace-rail .workspace-help-icon { margin-left:4.5px; }
+  html[data-ws-rail="collapsed"] .workspace-rail-toggle { right:-26px; }
+  html[data-ws-rail="collapsed"] .workspace-rail-toggle svg { transform:rotate(180deg); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .workspace-shell .workspace-main,.workspace-topbar,.workspace-rail,.workspace-brand,.workspace-rail-toggle,.workspace-rail-toggle svg,
+  .workspace-brand b,.workspace-rail .workspace-nav-label,.workspace-rail-foot p,.ws-nav-group,
+  .workspace-rail .workspace-nav-icon,.workspace-rail .workspace-help-icon { transition:none; }
+}
+/* The old rule drew a circle around every span in the Help link; only the icon is a circle. */
+.workspace-help-link > .workspace-nav-label { display:block; width:auto; height:auto; border:0; border-radius:0; color:inherit !important; font-size:14px; font-weight:500; }
+
+/* Phones: the rail head must not become the logo's containing block. The logo is placed in the
+   rail's top row, beside the menu button; measured from the head it dropped ~100px and its
+   wordmark poked out past the closed rail. The closed rail is hidden too, so nothing can show
+   and its links cannot take keyboard focus. */
+@media (max-width:820px) {
+  .workspace-rail-head { position:static; }
+  .workspace-rail { visibility:hidden; transition:transform 260ms cubic-bezier(.22,1,.36,1), visibility 0s linear 260ms; }
+  .workspace-rail[data-open="true"] { visibility:visible; transition:transform 260ms cubic-bezier(.22,1,.36,1), visibility 0s linear 0s; }
+}
+
+/* The profile menu opens above every page layer (scenario summary panel, university panel, drawers).
+   The header is its own stacking context, so the header itself rises while the menu is open. */
+.workspace-shell .workspace-topbar:has(.avatar-dropdown-menu[data-open="true"]) { z-index:1000; }
+
+/* Phones: one grid for the whole rail. A 14px gutter holds every box (close button, links, Help) and
+   a 12px inset holds every icon. The logo shares the close button's 46px row, centred on it, and
+   full-width hairlines close the head and open the foot. Every row is 48px, with 4px between rows. */
+@media (max-width:820px) {
+  .workspace-shell .workspace-rail { align-items:stretch; padding:14px 14px 20px; }
+  .workspace-shell .workspace-rail-head { box-sizing:border-box; width:100%; min-height:61px; padding:0 0 14px 60px; border-bottom:1px solid rgba(255,255,255,.07); }
+  .workspace-shell .workspace-rail-brand { display:flex; align-items:center; min-height:46px; }
+  .workspace-shell .workspace-rail .workspace-rail-brand .workspace-brand { position:static; margin:0; grid-template-columns:40px auto; column-gap:12px; }
+  .workspace-shell .workspace-rail .workspace-brand b { font-size:22px; line-height:1; letter-spacing:-.045em; }
+
+  .workspace-shell .workspace-rail nav { gap:4px; margin:14px 0 0; }
+  .workspace-shell .workspace-rail nav > a { grid-template-columns:21px minmax(0,1fr); column-gap:14px; min-height:48px; padding:0 12px; border-radius:11px; }
+  .workspace-shell .workspace-rail nav a[aria-current="page"] { background:rgba(255,255,255,.06); box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); }
+  /* The lime line runs under the icon and label only, inside the same 12px inset. */
+  .workspace-shell .workspace-rail nav a[aria-current="page"]::after { right:12px; left:12px; height:2px; border-radius:2px 2px 0 0; }
+
+  .workspace-shell .workspace-rail-foot { padding:14px 0 0; border-top:1px solid rgba(255,255,255,.07); }
+  .workspace-shell .workspace-rail-foot .workspace-help-link { display:grid; grid-template-columns:21px minmax(0,1fr); column-gap:14px; align-items:center; min-height:48px; padding:0 12px; border-radius:11px; }
+  .workspace-shell .workspace-rail-foot .workspace-help-link:hover { background:rgba(255,255,255,.055); }
+  .workspace-shell .workspace-rail-foot .workspace-help-icon { width:21px; height:21px; font-size:12px; }
+}

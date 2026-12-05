@@ -94,6 +94,54 @@ class University(BaseIDMixin, TimestampMixin, ReprMixin, db.Model):
         passive_deletes=True,
     )
     motivation_letters: Mapped[list["MotivationLetter"]] = relationship(back_populates="university")
+    register_facts: Mapped["UniversityRegisterFacts | None"] = relationship(
+        back_populates="university",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        uselist=False,
+    )
+
+
+class StudyProgramme(BaseIDMixin, TimestampMixin, ReprMixin, db.Model):
+    """A programme of a university from the official register or a fee document; the fee may be unknown."""
+
+    __tablename__ = "study_programmes"
+    __table_args__ = (
+        UniqueConstraint("university_id", "name", "level", "study_mode", name="uq_study_programme"),
+        Index("ix_study_programmes_country_name", "country", "name"),
+    )
+    repr_fields = ("id", "university_id", "name")
+
+    university_id: Mapped[int] = mapped_column(ForeignKey("universities.id", ondelete="CASCADE"), index=True, nullable=False)
+    country: Mapped[str] = mapped_column(String(120), nullable=False)
+    name: Mapped[str] = mapped_column(String(500), nullable=False)
+    level: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    study_mode: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    annual_fee: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    currency: Mapped[str | None] = mapped_column(String(3), nullable=True)
+
+
+class UniversityRegisterFacts(BaseIDMixin, TimestampMixin, ReprMixin, db.Model):
+    """Facts copied from an official register (RAD-on/POL-on in Poland, EDEBO in Ukraine), refreshed by Celery.
+
+    The payload has the shape of an entry in app/data/university_facts.json; the reviewed file wins where both exist.
+    """
+
+    __tablename__ = "university_register_facts"
+    repr_fields = ("id", "university_id", "source")
+
+    university_id: Mapped[int] = mapped_column(
+        ForeignKey("universities.id", ondelete="CASCADE"), unique=True, index=True, nullable=False
+    )
+    country: Mapped[str] = mapped_column(String(120), nullable=False)
+    source: Mapped[str] = mapped_column(String(20), nullable=False)
+    registry_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    # The official (Polish or Ukrainian) name, so people can search by the name they know.
+    registry_name: Mapped[str] = mapped_column(String(500), index=True, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict, server_default="{}")
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    university: Mapped[University] = relationship(back_populates="register_facts")
 
 
 class UniversityProfile(BaseIDMixin, TimestampMixin, ReprMixin, db.Model):
@@ -413,11 +461,13 @@ class ProjectionInput(db.Model):
         ForeignKey("market_snapshots.id", ondelete="RESTRICT"), nullable=True
     )
     salary_source_kind: Mapped[str] = mapped_column(String(30), nullable=False)
+    cost_items: Mapped[list] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
 
     projection: Mapped[SimulationProjection] = relationship(back_populates="inputs")
 
     def as_dict(self) -> dict:
         return {
+            "cost_items": self.cost_items or [],
             "market_snapshot_id": self.market_snapshot_id,
             "annual_start_salary": self.annual_start_salary,
             "baseline_annual_salary": self.baseline_annual_salary,

@@ -18,6 +18,8 @@ from app.core.redis_client import (
     delete_password_reset_token,
     delete_refresh_token,
     get_user_id_by_refresh_token,
+    get_user_id_by_rotated_token,
+    mark_refresh_token_rotated,
     store_password_reset_token,
     store_refresh_token,
 )
@@ -55,7 +57,7 @@ class AuthService:
             self.db.commit()
         except IntegrityError as exc:
             self.db.rollback()
-            raise AppError("Користувач з таким email вже існує", status_code=409) from exc
+            raise AppError("A user with this email already exists", status_code=409) from exc
         self.db.refresh(user)
         return user
 
@@ -73,6 +75,24 @@ class AuthService:
         return self.create_token_pair(user)
 
     @log_call
+    def change_email(self, user: User, new_email: str, password: str) -> User:
+        """Move the account to a new address after the current password is confirmed."""
+        email = new_email.strip().lower()
+        if not user.password_hash or not verify_password(password, user.password_hash):
+            raise AppError("The current password is not correct", status_code=400)
+        if email == user.email:
+            raise AppError("This is already your email address", status_code=400)
+        if self.db.execute(select(User.id).where(User.email == email)).scalar_one_or_none() is not None:
+            raise AppError("A user with this email already exists", status_code=409)
+        user.email = email
+        try:
+            self.db.commit()
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise AppError("A user with this email already exists", status_code=409) from exc
+        logger.info("User id=%s changed email", user.id)
+        return user
+
     def create_access_token(self, user: User) -> TokenResponse:
         """Legacy helper — kept for backward compat (Google OAuth, etc.)."""
         logger.info("Creating access token for user_id=%s", user.id)
@@ -109,17 +129,25 @@ class AuthService:
         logger.info("Refreshing token pair")
         user_id = get_user_id_by_refresh_token(refresh_token)
         if user_id is None:
-            raise AppError("Refresh token недійсний або прострочений", status_code=401)
+            raise AppError("Refresh token is invalid or expired", status_code=401)
 
-        # Revoke the old refresh token immediately (rotation)
+        # Revoke the old refresh token immediately (rotation); parallel requests still holding it get a short grace.
         delete_refresh_token(refresh_token)
+        mark_refresh_token_rotated(refresh_token, user_id)
 
         result = self.db.execute(select(User).where(User.id == user_id, User.is_active.is_(True)))
         user = result.scalar_one_or_none()
         if user is None:
-            raise AppError("Користувача не знайдено або заблоковано", status_code=401)
+            raise AppError("User not found or blocked", status_code=401)
 
         return self.create_token_pair(user)
+
+    def user_for_just_rotated_token(self, refresh_token: str) -> User | None:
+        """The user of a refresh token another request rotated seconds ago (no new tokens are issued)."""
+        user_id = get_user_id_by_rotated_token(refresh_token)
+        if user_id is None:
+            return None
+        return self.db.execute(select(User).where(User.id == user_id, User.is_active.is_(True))).scalar_one_or_none()
 
     @log_call
     def revoke_refresh_token(self, refresh_token: str) -> None:
@@ -172,16 +200,16 @@ class AuthService:
             user_id = consume_password_reset_token(token)
         except RedisError as error:
             logger.error("Password-reset storage unavailable: %s", error)
-            raise AppError("Сервіс відновлення пароля тимчасово недоступний", status_code=503) from error
+            raise AppError("Password recovery is temporarily unavailable", status_code=503) from error
 
         if user_id is None:
-            raise AppError("Код відновлення недійсний або прострочений", status_code=400)
+            raise AppError("Recovery code is invalid or expired", status_code=400)
 
         user = self.db.execute(
             select(User).where(User.id == user_id, User.is_active.is_(True))
         ).scalar_one_or_none()
         if user is None:
-            raise AppError("Код відновлення недійсний або прострочений", status_code=400)
+            raise AppError("Recovery code is invalid or expired", status_code=400)
 
         user.password_hash = hash_password(new_password)
         self.db.commit()

@@ -25,7 +25,7 @@ export default function SiteHeader() {
 
   return (
     <header className={`site-header ${open ? "is-open" : ""}`}>
-      <Link className="site-brand" href="/" aria-label="Fence home"><span className="site-brand-mark" aria-hidden="true">F</span><span className="site-brand-name">Fence</span><small>preview</small></Link>
+      <Link className="site-brand" href="/" aria-label="Dream Study home"><span className="site-brand-mark" aria-hidden="true">DS</span><span className="site-brand-name">Dream Study</span><small>preview</small></Link>
       <nav className="site-nav" aria-label="Primary navigation" ref={navRef}>
         {SITE_NAV.map((item) => (
           <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined}>{t.nav[item.key]}</Link>

@@ -55,6 +55,26 @@ def delete_refresh_token(token: str) -> None:
     logger.debug("Revoked refresh token")
 
 
+_ROTATED_PREFIX = "refresh_rotated:"
+# Pages fire several API calls at once. When the access token has just expired, the first call rotates the
+# refresh token and the others still carry the old one for a moment; they are let through for this long.
+ROTATION_GRACE_SECONDS = 30
+
+
+def mark_refresh_token_rotated(token: str, user_id: int, ttl_seconds: int = ROTATION_GRACE_SECONDS) -> None:
+    """Remember for a few seconds that this refresh token was just rotated, and for whom."""
+    get_redis().setex(f"{_ROTATED_PREFIX}{token}", ttl_seconds, str(user_id))
+
+
+def get_user_id_by_rotated_token(token: str) -> int | None:
+    """User of a refresh token rotated within the grace window, else None."""
+    value = get_redis().get(f"{_ROTATED_PREFIX}{token}")
+    try:
+        return int(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _password_reset_key(token: str) -> str:
     digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
     return f"{_PASSWORD_RESET_PREFIX}{digest}"

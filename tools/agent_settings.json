@@ -1,0 +1,7 @@
+{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "echo idle > \"$REPORT_AGENT_STATE\"" }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "echo busy > \"$REPORT_AGENT_STATE\"" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "echo idle > \"$REPORT_AGENT_STATE\"" }] }]
+  }
+}
